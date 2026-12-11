@@ -121,6 +121,12 @@ local channels = {
     { "SELF", "Self (local chat)", 204, 239 },
     { "YELL", "Yell", 14, 269 }
 }
+Checkbox("PriestCompanionDeathDiagnostics", "Death recap (local)", 192, 269,
+    function() return aggro.GetOption("deathDiagnostics") end,
+    function(v) aggro.SetOption("deathDiagnostics", v) end,
+    "Optional ClassicAPI death diagnostics: show up to five last hits in your local chat, newest first. " ..
+    "Requires Enable and ClassicAPI with C_DeathRecap. Never sends the recap to a group channel. " ..
+    "Only records retained by the client's combat log are available. Death Announcement is independent.", 166)
 local i
 for i = 1, table.getn(channels) do
     local row = channels[i]

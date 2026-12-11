@@ -416,6 +416,7 @@ function Assistant.RefreshRoster()
 
     initialized = true
     rebuildingRoster = false
+    if UpdateActivityEvents then UpdateActivityEvents() end
     Notify()
     return true
 end
@@ -438,11 +439,16 @@ local function CanResurrect(data)
     and not UnitIsVisible(data.unit) then
         return false
     end
-    -- Optional range/LoS checks. Unknown positions are not treated as
-    -- definitively out of range: the actual spell remains authoritative.
-    if type(UnitDistanceSquared) == "function" then
+    -- The spell knows reach and vertical separation; horizontal distance does not.
+    local rangeKnown = false
+    if type(C_Spell) == "table" and type(C_Spell.IsSpellInRange) == "function" then
+        local ok, result = pcall(C_Spell.IsSpellInRange, "Resurrection", data.unit)
+        if ok and (result == false or result == 0) then return false end
+        rangeKnown = ok and (result == true or result == 1)
+    end
+    if not rangeKnown and type(UnitDistanceSquared) == "function" then
         local ok, squared, known = pcall(UnitDistanceSquared, data.unit)
-        if ok and known and squared and squared > 900 then
+        if ok and known and type(squared) == "number" and squared > 900 then
             return false
         end
     end
@@ -811,7 +817,7 @@ local regularEvents = {
 local classicEvents = {
     "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_INTERRUPTED"
 }
-local memberEvents = { "UNIT_CONNECTION", "UNIT_DISTANCE_CHECK_UPDATE", "UNIT_AREA_CHANGED" }
+local memberEvents = { "UNIT_CONNECTION", "UNIT_AREA_CHANGED", "UNIT_VISIBILITY_CHANGED", "UNIT_DISTANCE_CHECK_UPDATE" }
 UpdateActivityEvents = function()
     local active = IsEnabled()
     local i
@@ -831,10 +837,23 @@ UpdateActivityEvents = function()
             pcall(events.UnregisterEvent, events, name)
         end
     end
+    local modernVisibility = PC.Capabilities.SupportsEvent("UNIT_VISIBILITY_CHANGED", 12300)
     for _, name in ipairs(memberEvents) do
-        if active and PC.Capabilities.SupportsEvent(name, 11810) then
-            pcall(events.RegisterEvent, events, name)
-        else pcall(events.UnregisterEvent, events, name) end
+        local supported = PC.Capabilities.SupportsEvent(name,
+            name == "UNIT_VISIBILITY_CHANGED" and 12300 or 11810)
+        pcall(events.UnregisterEvent, events, name)
+        if active and supported then
+            if name == "UNIT_DISTANCE_CHECK_UPDATE" and modernVisibility then
+                -- New distance monitoring measures only explicitly subscribed units.
+                local units = {}
+                for unit in pairs(rosterByUnit) do table.insert(units, unit) end
+                if table.getn(units) > 0 and type(events.RegisterUnitEvent) == "function" then
+                    pcall(events.RegisterUnitEvent, events, name, unpack(units))
+                end
+            else
+                pcall(events.RegisterEvent, events, name)
+            end
+        end
     end
     if active and type(UnitHasIncomingResurrection) == "function" then
         pcall(events.RegisterEvent, events, "INCOMING_RESURRECT_CHANGED")
@@ -879,7 +898,7 @@ events:SetScript("OnEvent", function()
     elseif event == "PARTY_MEMBER_ENABLE"
     or event == "PARTY_MEMBER_DISABLE" then
         Assistant.RefreshRoster()
-    elseif event == "UNIT_CONNECTION" or event == "UNIT_DISTANCE_CHECK_UPDATE" or event == "UNIT_AREA_CHANGED" then
+    elseif event == "UNIT_CONNECTION" or event == "UNIT_DISTANCE_CHECK_UPDATE" or event == "UNIT_AREA_CHANGED" or event == "UNIT_VISIBILITY_CHANGED" then
         local name = arg1 and UnitName(arg1)
         local member = name and rosterByName[name]
         if member then

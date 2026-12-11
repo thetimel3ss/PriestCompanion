@@ -2,7 +2,7 @@
 
 The roadmap tracks outstanding improvements and ongoing verification. Released functionality belongs in [CHANGELOG.md](CHANGELOG.md), not here.
 
-**Review date:** 2026-11-03
+**Review date:** 2026-12-11
 **Current release:** `0.5.0`
 **Future development:** each new feature gets its own branch from `main`; implement and test there before an explicitly authorized merge into `main`.
 
@@ -18,6 +18,12 @@ The roadmap tracks outstanding improvements and ongoing verification. Released f
 - **Changes after 2026-10-13:** the maintainer validated previous changes individually in game. The latest 2026-10-17 data commit was reviewed statically; that review is not a substitute for confirming new coordinates and map behavior in the client. Earlier Lua 5.0.3/mock-API tests remain historical context.
 - **Aggregate drops:** all 28 `npcName = "Multiple creatures"` entries now include the maintainer's acquisition note: 21 world-drop-style records without a fixed NPC/instance and seven multi-mob instance drops. No fake pin should be added. The former aggregate NPC IDs 15319/91910 and the misleading `mobCount = 1` on item 80799 have been removed.
 - **Loot table presentation:** Incindis (52145), Sulfuron Harbinger (12098), Lucifron (12118), and Shazzrah (12264) keep loot data but intentionally hide the full table in Source Details.
+
+## Current integration validation and assistant design
+
+- Branch `feature/classicapi-124-improvements`: validate visibility transitions, corpse range with vertical separation, pooled aura refresh/removal, Auto Mana ready/cooling/disabled states, and local death recap on ClassicAPI 1.24.5. Recheck without ClassicAPI to confirm existing fallbacks. Local mocks do not establish in-game acceptance.
+- School absorb bars: validate simultaneous PW:S/protection potions, each supported school, potion rolls and spell IDs on OctoWoW, disappearance on break/expiry and shared dragging/locking. Reference base estimates are not exact server capacity. Native fallback depends on English absorption tooltip text; modern aura IDs avoid confusing ordinary resistance buffs with protection potions.
+- Fear Ward Assistant proposal: opt-in compact clickable icon showing a preferred friendly target, existing Fear Ward presence and spell cooldown. Reuse Announcer.HasFearWard / ShouldBlockFearWard and the existing announcement hooks. Keep target identity by GUID where available and clear/revalidate it on roster changes. Manual click validates alive/connected/friendly/range/mana and casts through C_Spell.CastAtUnit when available, with the existing Vanilla explicit-click targeting pattern as fallback. No automatic recast or overwrite. Design only; implementation follows maintainer feedback.
 
 ## Open technical limitations and maintenance
 

@@ -3,7 +3,7 @@ local PC = PriestCompanion
 local Tracker = {}
 PC.Modules.ShieldTracker = Tracker
 local frame = CreateFrame("Frame")
-local settings = { enabled = false, locked = false, x = 0, y = -220, learned = {}, learnedByCaster = {} }
+local settings = { enabled = false, schoolAbsorbs = true, locked = false, x = 0, y = -220, learned = {}, learnedByCaster = {} }
 local loaded = false
 local listeners = {}
 local provider = "Vanilla (presence only)"
@@ -103,12 +103,14 @@ local function AggregateAuras(cache)
     end
     return present, expiry, conflict, shield
 end
+local auraScratch = {}
 local function ReadClassicAuras()
     if type(C_UnitAuras) ~= "table" or type(C_UnitAuras.GetBuffDataByIndex) ~= "function" then return end
     if deltaActive and auraCacheValid then return AggregateAuras(auraCache) end
     local cache, allIDs = {}, true
     for i = 1, 64 do
-        local ok, aura = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i)
+        local ok, aura = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i, nil, auraScratch)
+        if not ok then ok, aura = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i) end
         if not ok or (aura ~= nil and type(aura) ~= "table") then
             auraCacheValid = false
             return nil
@@ -291,7 +293,8 @@ local function HandleAuraDelta(info)
     for _, list in ipairs({info.addedAuraInstanceIDs or {}, info.updatedAuraInstanceIDs or {}}) do
         for _, id in ipairs(list) do
             local old = auraCache[id]
-            local ok, aura = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, "player", id)
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, "player", id, auraScratch)
+            if not ok then ok, aura = pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, "player", id) end
             if not ok or type(aura) ~= "table" or aura.auraInstanceID ~= id then
                 auraCacheValid = false
                 RefreshAura()
@@ -442,7 +445,7 @@ function Tracker.GetState()
 end
 function Tracker.AddListener(callback) table.insert(listeners, callback) end
 function Tracker.SetOption(key, value)
-    if key ~= "enabled" and key ~= "locked" then return end
+    if key ~= "enabled" and key ~= "locked" and key ~= "schoolAbsorbs" then return end
     settings[key] = value and true or false
     Save()
     if key == "enabled" then
@@ -514,6 +517,7 @@ frame:SetScript("OnEvent", function()
         if type(saved) == "table" then
             if type(saved.enabled) == "boolean" then settings.enabled = saved.enabled end
             if type(saved.locked) == "boolean" then settings.locked = saved.locked end
+            if type(saved.schoolAbsorbs) == "boolean" then settings.schoolAbsorbs = saved.schoolAbsorbs end
             if type(saved.x) == "number" then settings.x = saved.x end
             if type(saved.y) == "number" then settings.y = saved.y end
             if type(saved.learned) == "table" then

@@ -300,7 +300,12 @@ function M.GetNextConsumable(context, manual, displayCooldown)
                 if (not spec.flask or mana < 2000) and fits and low and high then
                     local icon, count, locked = GetContainerItemInfo(entry.bag, entry.slot)
                     local start, duration, usable = GetContainerItemCooldown(entry.bag, entry.slot)
-                    if count and count > 0 and not Truth(locked) and usable == 1
+                    if (type(start) ~= "number" or type(duration) ~= "number" or usable == nil)
+                    and type(C_Container) == "table" and type(C_Container.GetItemCooldown) == "function" then
+                        local ok, nativeStart, nativeDuration, nativeUsable = pcall(C_Container.GetItemCooldown, entry.id)
+                        if ok then start, duration, usable = nativeStart, nativeDuration, nativeUsable end
+                    end
+                    if count and count > 0 and not Truth(locked) and (usable == 1 or usable == true)
                         and start and duration then
                         local link = GetContainerItemLink(entry.bag, entry.slot)
                         local _, _, name = string.find(link or "", "%[(.-)%]")
@@ -436,12 +441,18 @@ local function ActionContext(slot)
     end
     local kind, id = GetActionInfo(slot)
     if kind ~= "spell" then return end
+    local actionID = id
+    -- Only spell actions reach here: a macro's displayed spell is not its cast.
+    if type(C_ActionBar) == "table" and type(C_ActionBar.GetSpell) == "function" then
+        local ok, spell = pcall(C_ActionBar.GetSpell, slot)
+        if ok and type(spell) == "number" and spell > 0 then id = spell end
+    end
     local name, rank
     if type(GetSpellNameAndRankForId) == "function" then
         name, rank = GetSpellNameAndRankForId(id)
     elseif type(GetSpellInfo) == "function" then name, rank = GetSpellInfo(id) end
     if name and rank and rank ~= "" then name = name .. "(" .. rank .. ")" end
-    return { action = slot, name = name, actionID = id, spellID = id }
+    return { action = slot, name = name, actionID = actionID, spellID = id }
 end
 local function InstallHooks()
     if installed then return end

@@ -206,10 +206,10 @@ local function RenderHUD()
     if cooldown and item and item.cooldownRemaining > 0 then
         local key = item.id .. ":" .. item.cooldownStart .. ":" .. item.cooldownDuration
         if cooldownKey ~= key then
-            cooldown:SetCooldown(item.cooldownStart, item.cooldownDuration)
-            cooldownKey = key
+            local ok = pcall(cooldown.SetCooldown, cooldown, item.cooldownStart, item.cooldownDuration, 1)
+            if ok then cooldownKey = key else ClearCooldown() end
         end
-        cooldown:Show()
+        if cooldownKey then cooldown:Show() end
     else ClearCooldown() end
     amount:SetText(item and ("~" .. GainText(item) .. " mana") or "-- mana")
     amount:SetTextColor(item and 0.45 or 0.55, item and 0.75 or 0.55, item and 1 or 0.55)

@@ -367,8 +367,8 @@ local function FormatClassicAPIVersion(version)
     return string.format(
         "%d.%d.%d",
         math.floor(value / 10000),
-        math.floor((value % 10000) / 100),
-        value % 100
+        math.floor(math.mod(value, 10000) / 100),
+        math.mod(value, 100)
     )
 end
 

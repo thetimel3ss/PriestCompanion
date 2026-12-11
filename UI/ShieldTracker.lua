@@ -50,7 +50,8 @@ previewLabel:SetTextColor(0.5, 0.8, 1)
 previewLabel:Hide()
 local preview = false
 local moving = false
-local Render, RefreshOptions
+local Render, RefreshOptions, RenderSchools
+local schoolLayoutKey
 local durationBinding, durationObject, boundExpiry
 local nativeFailed = false
 local function StopNativeCountdown()
@@ -122,7 +123,13 @@ Render = function()
         hud:SetPoint("CENTER", UIParent, "CENTER", tracker.GetOption("x"), tracker.GetOption("y"))
     end
     local data = tracker.GetState()
-    if not enabled or (not preview and not data.active) then
+    local layoutKey = tostring(enabled) .. tostring(tracker.GetOption("schoolAbsorbs"))
+        .. tostring(preview) .. tostring(data.active) .. tostring(moving)
+    if RenderSchools and schoolLayoutKey ~= layoutKey then
+        schoolLayoutKey = layoutKey
+        RenderSchools()
+    end
+    if not enabled or (not preview and not data.active and not moving) then
         StopNativeCountdown(); hud:Hide(); return
     end
     barFrame:SetBackdropBorderColor(preview and 0.3 or 0.5,
@@ -135,7 +142,7 @@ Render = function()
         bar:SetMinMaxValues(0, data.maximum)
         bar:SetValue(data.remaining)
         bar:SetStatusBarColor(0.5, 0.8, 1)
-        amount:SetText("~" .. math.floor(data.remaining) .. " / ~" .. math.floor(data.maximum))
+        amount:SetText(math.floor(data.remaining) .. " / " .. math.floor(data.maximum))
     else
         bar:SetMinMaxValues(0, 1)
         bar:SetValue(1)
@@ -166,7 +173,7 @@ local function Label(text, x, y, width, font)
 end
 Label("Shield Tracker (prototype)", 14, 12, 355, "GameFontNormal")
 Label("Tracks Power Word: Shield on you, whether cast by you or another Priest.", 14, 38)
-local function Checkbox(name, text, y, key)
+local function Checkbox(name, text, y, key, help)
     local check = CreateFrame("CheckButton", name, child, "UICheckButtonTemplate")
     check:SetWidth(24)
     check:SetHeight(24)
@@ -177,21 +184,36 @@ local function Checkbox(name, text, y, key)
     check.optionCaption = caption
     local hit = CreateFrame("Button", nil, child)
     hit:SetPoint("LEFT", check, "RIGHT", 4, 0)
-    hit:SetWidth(180)
+    hit:SetWidth(300)
     hit:SetHeight(24)
     check.optionHitBox = hit
     check:SetScript("OnClick", function()
         tracker.SetOption(key, this:GetChecked() == 1 or this:GetChecked() == true)
     end)
     hit:SetScript("OnClick", function() tracker.SetOption(key, not tracker.GetOption(key)) end)
+    if help then
+        local function ShowHelp()
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(check,"ANCHOR_RIGHT")
+            GameTooltip:SetText(text)
+            GameTooltip:AddLine(help,1,1,1,true)
+            GameTooltip:Show()
+        end
+        local function HideHelp() if GameTooltip then GameTooltip:Hide() end end
+        check:SetScript("OnEnter",ShowHelp); check:SetScript("OnLeave",HideHelp)
+        hit:SetScript("OnEnter",ShowHelp); hit:SetScript("OnLeave",HideHelp)
+    end
     return check
 end
 local enable = Checkbox("PriestCompanionShieldEnable", "Enable", 67, "enabled")
 local locked = Checkbox("PriestCompanionShieldLocked", "Lock position", 99, "locked")
+local schoolOption = Checkbox("PriestCompanionSchoolAbsorbs", "School absorbs / protection potions", 465, "schoolAbsorbs",
+    "Show separate bars for active school absorbs and protection potions. ClassicAPI permits damage attribution when only one matching absorb is active. Overlaps, reloads and missing data show unknown capacity. Disable stops this feature's events and updates.")
+Label("Separate bars show school-specific absorbs on you. Values are base estimates, including variable potion rolls. Overlapping eligible shields make attribution unknown. Without ClassicAPI, only aura presence and duration are shown.", 14, 500)
 local providerLabel = Label("", 14, 141)
 Label("A gray bar means the shield is present, but its remaining absorption is unknown.",
     14, 179)
-Label("~ values start from the rank's base amount, or a learned value from a previous shield break. Talents, gear and OctoWoW modifiers can still change the result.",
+Label("Estimated values start from the rank's base amount, or a learned value from a previous shield break. Talents, gear and OctoWoW modifiers can still change the result.",
     14, 225)
 Label("Casts missed during reload remain unknown. Other possible absorbs may make the amount unknown. This version does not track shields on party or raid members.",
     14, 283)
@@ -230,6 +252,7 @@ Label("Clears saved values for you and other priest casters; an active shield re
 RefreshOptions = function()
     enable:SetChecked(tracker.GetOption("enabled") and 1 or nil)
     locked:SetChecked(tracker.GetOption("locked") and 1 or nil)
+    schoolOption:SetChecked(tracker.GetOption("schoolAbsorbs") and 1 or nil)
     providerLabel:SetText("Events: " .. tracker.GetProvider() .. " | Auras: " .. tracker.GetAuraProvider())
     PC.UI.SetModuleOptionsEnabled(child, enable, tracker.GetOption("enabled"))
     previewButton:SetText(preview and "Close Preview" or "Preview Shield")
@@ -243,3 +266,71 @@ scroll:SetScript("OnHide", function()
 end)
 tracker.AddListener(function() Render(); if scroll:IsShown() then RefreshOptions() end end)
 Render()
+
+-- Separate UIParent children keep school bars visible when PW:S is absent.
+local schoolTracker = PC.Modules.SchoolAbsorbs
+if schoolTracker then
+    local rows = {}
+    local colors = { Fire={1,0.35,0.15}, Frost={0.35,0.8,1}, Nature={0.3,0.9,0.3},
+        Shadow={0.65,0.35,0.9}, Arcane={0.8,0.5,1}, Holy={1,0.9,0.4} }
+    local function CreateRow()
+        local row = CreateFrame("Frame", nil, UIParent)
+        row:SetWidth(274); row:SetHeight(20); row:SetFrameStrata("MEDIUM")
+        row:EnableMouse(true); row:RegisterForDrag("LeftButton")
+        row:SetScript("OnDragStart", function()
+            if not tracker.GetOption("locked") then moving=true; hud:Show(); hud:StartMoving() end
+        end)
+        row:SetScript("OnDragStop", function() StopMoving(); Render() end)
+        row:SetScript("OnEnter", function()
+            if not row.data or not GameTooltip then return end
+            GameTooltip:SetOwner(row,"ANCHOR_RIGHT")
+            GameTooltip:SetText(row.data.name or row.data.schoolName)
+            GameTooltip:AddLine(row.data.reason or "Capacity unknown",1,1,1,true)
+            GameTooltip:Show()
+        end)
+        row:SetScript("OnLeave",function() if GameTooltip then GameTooltip:Hide() end end)
+        row.icon=row:CreateTexture(nil,"ARTWORK")
+        row.icon:SetWidth(16); row.icon:SetHeight(16); row.icon:SetPoint("LEFT",row,"LEFT",0,0)
+        row.bar=CreateFrame("StatusBar",nil,row)
+        row.bar:SetWidth(200); row.bar:SetHeight(16); row.bar:SetPoint("LEFT",row,"LEFT",18,0)
+        row.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        row.bar:EnableMouse(false)
+        row.bar:SetBackdrop({bgFile="Interface\\Tooltips\\UI-Tooltip-Background"})
+        row.bar:SetBackdropColor(0,0,0,0.7)
+        row.text=row.bar:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        row.text:SetPoint("CENTER",row.bar,"CENTER",0,0)
+        row.time=row:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
+        row.time:SetPoint("LEFT",row.bar,"RIGHT",4,0)
+        return row
+    end
+    RenderSchools = function()
+        local data = tracker.GetOption("enabled") and tracker.GetOption("schoolAbsorbs") and schoolTracker.GetRows() or {}
+        if preview and tracker.GetOption("schoolAbsorbs") then
+            data={{name="Fire Protection (preview)",schoolName="Fire",remaining=1800,maximum=2600,
+                timeLeft=120,icon="Interface\\Icons\\Spell_Fire_FireArmor",reason="Preview - base estimate"}}
+        end
+        local offset=(tracker.GetState().active or preview or moving) and 22 or 0
+        for i, info in ipairs(data) do
+            if not rows[i] then rows[i]=CreateRow() end
+            local row=rows[i]
+            row.data=info
+            row:ClearAllPoints(); row:SetPoint("CENTER",hud,"CENTER",0,-offset-(i-1)*22)
+            row.icon:SetTexture(info.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            local color=colors[info.schoolName] or {0.6,0.6,0.6}
+            row.bar:SetMinMaxValues(0,info.maximum or 1)
+            row.bar:SetValue(info.remaining or info.maximum or 1)
+            if info.remaining then
+                row.bar:SetStatusBarColor(color[1],color[2],color[3])
+                row.text:SetText(info.schoolName .. " " .. math.floor(info.remaining) .. " / " .. math.floor(info.maximum))
+            else
+                row.bar:SetStatusBarColor(0.4,0.4,0.5)
+                row.text:SetText(info.schoolName .. " - Absorb unknown")
+            end
+            row.time:SetText(info.timeLeft and (math.ceil(info.timeLeft) .. "s") or "?s")
+            row:Show()
+        end
+        for i=table.getn(data)+1,table.getn(rows) do rows[i]:Hide(); rows[i].data=nil end
+    end
+    schoolTracker.AddListener(RenderSchools)
+    RenderSchools()
+end

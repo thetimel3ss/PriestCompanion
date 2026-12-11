@@ -21,6 +21,7 @@ local DEFAULTS = {
     damageOnly = false,
     nearEnabled = true,
     deathEnabled = true,
+    deathDiagnostics = false,
     threshold = 30,
     cooldown = 15
 }
@@ -61,6 +62,34 @@ local healthLossAt = nil
 local lastDamageAt = nil
 local DAMAGE_PAIR_WINDOW = 1
 local DAMAGE_REARM_SECONDS = 4
+
+-- Read only the explicit ID delivered with our death; never replay the default
+-- recap (which may belong to a previous death). Diagnostics stay in local chat.
+local lastRecapID
+local function ReportDeathRecap()
+    if not settings.enabled or not settings.deathDiagnostics
+    or type(CombatLogGetCurrentEventInfo) ~= "function"
+    or type(UnitGUID) ~= "function" or type(C_DeathRecap) ~= "table"
+    or type(C_DeathRecap.GetRecapEvents) ~= "function" then return end
+    local data = { CombatLogGetCurrentEventInfo() }
+    local id = data[12]
+    if data[2] ~= "UNIT_DIED" or data[8] ~= UnitGUID("player")
+    or type(id) ~= "number" or id < 0 or id == lastRecapID then return end
+    lastRecapID = id
+    local ok, hits = pcall(C_DeathRecap.GetRecapEvents, id)
+    if not ok or type(hits) ~= "table" or not DEFAULT_CHAT_FRAME then return end
+    DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffPriest Companion: Death recap (newest first)|r")
+    local i
+    for i = 1, math.min(5, table.getn(hits)) do
+        local hit = hits[i]
+        if type(hit) == "table" then
+            DEFAULT_CHAT_FRAME:AddMessage(tostring(hit.sourceName or "Environment") ..
+                " - " .. tostring(hit.spellName or hit.environmentalType or hit.event or "Damage") ..
+                ": " .. tostring(hit.amount or 0) ..
+                (tonumber(hit.overkill) and hit.overkill > 0 and (" (overkill " .. hit.overkill .. ")") or ""))
+        end
+    end
+end
 
 local function Clamp(value, minValue, maxValue)
     value = math.floor((tonumber(value) or minValue) + 0.5)
@@ -490,6 +519,11 @@ UpdateActivityEvents = function()
     if aggroActiveNow and not settings.damageOnly and PC.Capabilities.SupportsEvent("UNIT_TARGET", 11810) then
         pcall(eventFrame.RegisterEvent, eventFrame, "UNIT_TARGET")
     else pcall(eventFrame.UnregisterEvent, eventFrame, "UNIT_TARGET") end
+    local recapActive = active and settings.deathDiagnostics
+        and type(C_DeathRecap) == "table" and type(C_DeathRecap.GetRecapEvents) == "function"
+        and type(CombatLogGetCurrentEventInfo) == "function"
+    if recapActive then pcall(eventFrame.RegisterEvent, eventFrame, "COMBAT_LOG_EVENT_UNFILTERED")
+    else pcall(eventFrame.UnregisterEvent, eventFrame, "COMBAT_LOG_EVENT_UNFILTERED") end
     Switch("PLAYER_ENTERING_WORLD", active)
     Switch("UNIT_HEALTH", healthActive)
     Switch("UNIT_MAXHEALTH", healthActive)
@@ -515,6 +549,8 @@ eventFrame:SetScript("OnEvent", function()
         Rebaseline()
     elseif not loaded then
         return
+    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
+        ReportDeathRecap()
     elseif event == "PLAYER_REGEN_DISABLED" then
         inCombat = true
         ResetAggroState()

@@ -30,6 +30,7 @@ Core\ManaAnnouncer.lua
 Core\AggroAnnouncer.lua
 Core\ResurrectionAssistant.lua
 Core\ShieldTracker.lua
+Core\SchoolAbsorbs.lua
 Core\AutoMana.lua
 
 UI\OptionState.lua

@@ -27,6 +27,7 @@ Data\HealingSpells.lua
 
 Core\PrayerTracker.lua
 Core\Announcer.lua
+Core\FearWardAssistant.lua
 Core\ManaAnnouncer.lua
 Core\AggroAnnouncer.lua
 Core\ResurrectionAssistant.lua
@@ -35,6 +36,7 @@ Core\SchoolAbsorbs.lua
 Core\AutoMana.lua
 
 UI\OptionState.lua
+UI\FloatingWindow.lua
 UI\MainFrame.lua
 UI\SourceTooltip.lua
 UI\SourceDetails.lua
@@ -51,4 +53,5 @@ UI\ResurrectionAssistant.lua
 UI\PrayerTracker.lua
 UI\ShieldTracker.lua
 UI\AutoManaPanel.lua
+UI\FearWardAssistant.lua
 UI\MinimapButton.lua

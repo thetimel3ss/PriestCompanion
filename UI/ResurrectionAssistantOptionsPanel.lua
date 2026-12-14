@@ -232,7 +232,8 @@ end)
 scaleSlider:SetScript("OnEnter", function()
     ShowTooltip(this, "Window size",
         "Scale the entire HUD from 40% to 120%, including the icon " ..
-        "and text. Compact and Expanded retain independent sizes. " ..
+        "and text. Uses the Book of Prayer scale shared by floating windows. " ..
+        "Compact and Expanded retain independent sizes. " ..
         "When unlocked, drag any edge or corner to resize. " ..
         "The center remains clickable for Resurrection.")
 end)
@@ -265,7 +266,7 @@ assistantScaleResetButton:SetScript("OnClick", function()
 end)
 assistantScaleResetButton:SetScript("OnEnter", function()
     ShowTooltip(this, "Reset current size",
-        "Restore 100% scale for the selected Compact or Expanded mode. " ..
+        "Restore the shared Book of Prayer scale to 100% for the selected Compact or Expanded mode. " ..
         "The other mode keeps its own saved scale.")
 end)
 assistantScaleResetButton:SetScript("OnLeave", HideTooltip)

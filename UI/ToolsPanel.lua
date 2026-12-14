@@ -53,16 +53,19 @@ local trackerTab = CreateToolTab(
 )
 local shieldTab = CreateToolTab(3, "Shield Tracker", trackerTab, "shield")
 local autoManaTab = CreateToolTab(4, "Auto Mana", shieldTab, "automana")
--- Four pages must fit the same native tab row.
-trackerTab:SetText("Book of Prayer")
+local fearWardTab = CreateToolTab(5, "Fear Ward", autoManaTab, "fearward")
+autoManaTab:SetText("Mana")
+PanelTemplates_TabResize(0, autoManaTab)
+-- Five pages share the native tab row.
+trackerTab:SetText("Prayer")
 PanelTemplates_TabResize(0, trackerTab)
 assistantTab:SetText("Resurrection")
 PanelTemplates_TabResize(0, assistantTab)
-if assistantTab:GetWidth() + trackerTab:GetWidth() + shieldTab:GetWidth() + autoManaTab:GetWidth() > 410 then
+if assistantTab:GetWidth() + trackerTab:GetWidth() + shieldTab:GetWidth() + autoManaTab:GetWidth() + fearWardTab:GetWidth() > 410 then
     shieldTab:SetText("Shield")
     PanelTemplates_TabResize(0, shieldTab)
 end
-PanelTemplates_SetNumTabs(subTabs, 4)
+PanelTemplates_SetNumTabs(subTabs, 5)
 PanelTemplates_SetTab(subTabs, 1)
 
 --------------------------------------------------
@@ -99,18 +102,29 @@ autoManaScroll:Hide()
 PC.UI.AutoManaOptionsPanel = autoManaScroll
 PC.UI.ToolsAutoManaContent = autoManaChild
 
+local fearWardScroll, fearWardChild = CreateToolScroll("PriestCompanionFearWardAssistantScroll", 580)
+fearWardScroll:Hide()
+PC.UI.FearWardAssistantOptionsPanel = fearWardScroll
+PC.UI.FearWardAssistantContent = fearWardChild
+
 PC.UI.ResurrectionAssistantOptionsPanel = assistantScroll
 PC.UI.PrayerTrackerOptionsPanel = trackerScroll
 PC.UI.ToolsAssistantContent = assistantChild
 PC.UI.ToolsTrackerContent = trackerChild
 
 function panel.SelectSubTab(id)
-    if id ~= "tracker" and id ~= "shield" and id ~= "automana" then id = "resurrection" end
+    if id ~= "tracker" and id ~= "shield" and id ~= "automana" and id ~= "fearward" then id = "resurrection" end
     panel.ActiveSubTab = id
     if id ~= "shield" then shieldScroll:Hide() end
 
     if id ~= "automana" then autoManaScroll:Hide() end
-    if id == "automana" then
+    if id ~= "fearward" then fearWardScroll:Hide() end
+    if id == "fearward" then
+        assistantScroll:Hide();trackerScroll:Hide();autoManaScroll:Hide()
+        fearWardScroll:Show()
+        PanelTemplates_SetTab(subTabs, 5)
+        if fearWardScroll.Refresh then fearWardScroll.Refresh() end
+    elseif id == "automana" then
         assistantScroll:Hide()
         trackerScroll:Hide()
         autoManaScroll:Show()
@@ -160,4 +174,5 @@ panel:SetScript("OnHide", function()
     trackerScroll:Hide()
     shieldScroll:Hide()
     autoManaScroll:Hide()
+    fearWardScroll:Hide()
 end)

@@ -870,6 +870,7 @@ local function HasFearWard(unit)
         return false
     end
 
+    local readSucceeded = false
     -- ClassicAPI's aura lookup compares spell ID, not reused icon paths.
     -- A name fallback covers nonstandard server aura spell IDs.
     if type(C_UnitAuras) == "table" then
@@ -878,6 +879,7 @@ local function HasFearWard(unit)
                 C_UnitAuras.GetUnitAuraBySpellID,
                 unit, FEAR_WARD_ID, "HELPFUL"
             )
+            if ok then readSucceeded = true end
             if ok and aura then
                 return true
             end
@@ -895,6 +897,7 @@ local function HasFearWard(unit)
                 C_UnitAuras.GetAuraDataBySpellName,
                 unit, name, "HELPFUL"
             )
+            if ok then readSucceeded = true end
             if ok and aura then
                 return true
             end
@@ -904,7 +907,7 @@ local function HasFearWard(unit)
     -- Vanilla 1.12 UnitBuff returns an icon path, not a spell name.
     -- Use only the known Fear Ward texture as a conservative fallback
     -- when ClassicAPI's aura readers are unavailable.
-    if type(C_UnitAuras) ~= "table"
+    if not readSucceeded
     and type(UnitBuff) == "function" then
         local i
         for i = 1, 32 do

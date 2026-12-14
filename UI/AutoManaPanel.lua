@@ -1,5 +1,6 @@
 local PC = PriestCompanion
 local M = PC.Modules.AutoMana
+local windowLayout = PC.UI.FloatingWindowLayout
 local scroll, child = PC.UI.AutoManaOptionsPanel, PC.UI.ToolsAutoManaContent
 if not M or not scroll or not child then return end
 local function ShowTip(owner, title, details)
@@ -113,7 +114,7 @@ Label("The window shows the next manual item and estimated mana gain. Manual cli
 -- Match the framed compact HUDs used by Resurrection and Book of Prayer.
 local button = CreateFrame("Button", "PriestCompanionAutoManaButton", UIParent)
 PC.UI.AutoManaButton = button
-button:SetWidth(108); button:SetHeight(116)
+button:SetWidth(windowLayout.compactWidth); button:SetHeight(windowLayout.compactHeight)
 button:SetFrameStrata("MEDIUM")
 button:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
     edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", tile = true,
@@ -123,17 +124,21 @@ button:SetMovable(true); button:EnableMouse(true)
 button:SetClampedToScreen(true); button:RegisterForDrag("LeftButton")
 button:RegisterForClicks("LeftButtonUp")
 button:Hide()
-local title = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-title:SetPoint("TOP", button, "TOP", 0, -10)
+local visual = CreateFrame("Frame", nil, button)
+visual:SetPoint("CENTER", button, "CENTER", 0, 0)
+visual:SetWidth(windowLayout.compactWidth); visual:SetHeight(windowLayout.compactHeight)
+visual:EnableMouse(false)
+local title = visual:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+title:SetPoint("TOP", visual, "TOP", 0, -windowLayout.titleOffset)
 title:SetText("Auto Mana")
-local icon = button:CreateTexture(nil, "ARTWORK")
-icon:SetWidth(36); icon:SetHeight(36)
-icon:SetPoint("TOP", button, "TOP", 0, -30)
+local icon = visual:CreateTexture(nil, "ARTWORK")
+icon:SetWidth(windowLayout.iconSize); icon:SetHeight(windowLayout.iconSize)
+icon:SetPoint("TOP", visual, "TOP", 0, -windowLayout.iconOffset)
 icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
 -- The native Cooldown widget is optional. Vanilla keeps the textual status.
 local cooldown
 if PC.Capabilities and PC.Capabilities.classicAPISupported then
-    local ok, widget = pcall(CreateFrame, "Cooldown", nil, button)
+    local ok, widget = pcall(CreateFrame, "Cooldown", nil, visual)
     if ok and widget and type(widget.SetCooldown) == "function" then
         cooldown = widget
         cooldown:SetAllPoints(icon)
@@ -150,12 +155,12 @@ local function ClearCooldown()
         cooldown:Hide()
     end
 end
-local amount = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+local amount = visual:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 amount:SetPoint("TOP", icon, "BOTTOM", 0, -6)
-amount:SetWidth(96)
-local status = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-status:SetPoint("BOTTOM", button, "BOTTOM", 0, 11)
-status:SetWidth(96)
+amount:SetWidth(windowLayout.textWidth)
+local status = visual:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+status:SetPoint("BOTTOM", visual, "BOTTOM", 0, windowLayout.footerOffset)
+status:SetWidth(windowLayout.textWidth)
 local moving, suppressClick, shownItem = false, false, nil
 local function GainText(item)
     if item.gainLow == item.gainHigh then return tostring(item.gainLow) end
@@ -198,6 +203,12 @@ button:SetScript("OnHide", function()
 end)
 local function RenderHUD()
     if not M.GetOption("enabled") then return end
+    if not moving then
+        local scale = PC.UI.GetFloatingWindowScale(false)
+        button:SetWidth(windowLayout.compactWidth * scale)
+        button:SetHeight(windowLayout.compactHeight * scale)
+        visual:SetScale(scale)
+    end
     local item, reason = M.GetConsumableDisplay()
     shownItem = item
     icon:SetTexture(item and item.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
@@ -268,4 +279,7 @@ end
 scroll.Refresh = RefreshOptions
 scroll:SetScript("OnShow", RefreshOptions)
 M.AddListener(Refresh)
+PC.Modules.PrayerTracker.AddListener(function()
+    if M.GetOption("enabled") then RenderHUD() end
+end)
 Refresh()

@@ -161,6 +161,9 @@ local entries = {
           set = function(v) modules.AggroAnnouncer.SetOption("enabled", v) end }
     },
     tools = {
+        { text = "Fear Ward Assistant", page = "fearward",
+          get = function() return modules.FearWardAssistant.GetOption("enabled") end,
+          set = function(v) modules.FearWardAssistant.SetOption("enabled", v) end },
         { text = "Resurrection Assistant", page = "resurrection",
           get = function() return modules.ResurrectionAssistant.GetEnabled() end,
           set = function(v) modules.ResurrectionAssistant.SetEnabled(v) end },

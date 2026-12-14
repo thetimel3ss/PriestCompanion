@@ -90,6 +90,10 @@ function Assistant.GetButtonScale(expanded)
     if expanded == nil then
         expanded = Assistant.GetDisplayOption("expanded")
     end
+    local prayer = PC.Modules.PrayerTracker
+    if prayer and type(prayer.GetWindowScale) == "function" then
+        return prayer.GetWindowScale(expanded)
+    end
     local db = Options()
     local scale = db and tonumber(db[ScaleKey(expanded)]) or 1
     if not scale or scale ~= scale then return 1 end
@@ -112,7 +116,10 @@ function Assistant.SetButtonScale(value, expanded)
     number = math.floor(number * 20 + 0.5) / 20
     local db = Options()
     if db then db[ScaleKey(expanded)] = number end
-    Notify()
+    local prayer = PC.Modules.PrayerTracker
+    if prayer and type(prayer.SetWindowScale) == "function" then
+        prayer.SetWindowScale(number, expanded)
+    else Notify() end
 end
 
 function Assistant.ResetButtonScale()
@@ -934,3 +941,18 @@ events:SetScript("OnEvent", function()
         end
     end
 end)
+
+-- Share the Book of Prayer's selected scale; its other updates need not
+-- refresh the Resurrection HUD or its options.
+local prayerScaleSource = PC.Modules.PrayerTracker
+if prayerScaleSource and type(prayerScaleSource.AddListener) == "function" then
+    local compactScale, expandedScale
+    prayerScaleSource.AddListener(function()
+        local compact = prayerScaleSource.GetWindowScale(false)
+        local expanded = prayerScaleSource.GetWindowScale(true)
+        if compact ~= compactScale or expanded ~= expandedScale then
+            compactScale, expandedScale = compact, expanded
+            Notify()
+        end
+    end)
+end

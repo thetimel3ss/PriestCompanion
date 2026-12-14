@@ -6,8 +6,9 @@ local PC = PriestCompanion
 local Assistant = PC.Modules and PC.Modules.ResurrectionAssistant
 if not Assistant then return end
 
-local COMPACT_W, COMPACT_H = 108, 116
-local EXPANDED_W, EXPANDED_H = 238, 96
+local windowLayout = PC.UI.FloatingWindowLayout
+local COMPACT_W, COMPACT_H = windowLayout.compactWidth, windowLayout.compactHeight
+local EXPANDED_W, EXPANDED_H = windowLayout.expandedWidth, windowLayout.expandedHeight
 local SPELL_ICON = "Interface\\Icons\\Spell_Holy_Resurrection"
 
 local fallbackColors = {
@@ -338,11 +339,11 @@ local function LayoutExpanded()
     icon:SetPoint("TOPLEFT", visual, "TOPLEFT", 13, -27)
 
     nickText:ClearAllPoints()
-    nickText:SetWidth(162)
+    nickText:SetWidth(EXPANDED_W - 90)
     nickText:SetJustifyH("LEFT")
     nickText:SetPoint("TOPLEFT", visual, "TOPLEFT", 78, -30)
     classText:ClearAllPoints()
-    classText:SetWidth(155)
+    classText:SetWidth(EXPANDED_W - 90)
     classText:SetJustifyH("LEFT")
     if showName then
         classText:SetPoint("TOPLEFT", nickText, "BOTTOMLEFT", 0, -2)
@@ -351,7 +352,7 @@ local function LayoutExpanded()
     end
 
     actionText:ClearAllPoints()
-    actionText:SetWidth(160)
+    actionText:SetWidth(EXPANDED_W - 90)
     actionText:SetJustifyH("LEFT")
     actionText:SetPoint("BOTTOMLEFT", visual, "BOTTOMLEFT", 78, 12)
     actionText:Show()

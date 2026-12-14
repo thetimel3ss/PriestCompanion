@@ -421,7 +421,8 @@ windowScaleSlider:SetScript(
         ShowPrayerTooltip(
             this, "Window size",
             "Scale the entire Book of Prayer HUD from 40% to 120%, " ..
-            "including icons, spell names and mana text. Compact and " ..
+            "including icons, spell names and mana text. This scale is shared " ..
+            "with the other floating utility windows. Compact and " ..
             "Expanded remember separate sizes. When unlocked, resize " ..
             "by dragging any window edge or corner, like Resurrection."
         )

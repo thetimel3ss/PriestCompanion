@@ -3,6 +3,7 @@
 -- Movable and resizable from the edges while unlocked.
 
 local PC = PriestCompanion
+local windowLayout = PC.UI.FloatingWindowLayout
 local Tracker = PC.Modules.PrayerTracker
 
 if not Tracker then
@@ -34,8 +35,8 @@ if type(frame.SetClampedToScreen) == "function" then
     frame:SetClampedToScreen(true)
 end
 
-frame:SetWidth(118)
-frame:SetHeight(112)
+frame:SetWidth(windowLayout.compactWidth)
+frame:SetHeight(windowLayout.compactHeight)
 frame:SetPoint("CENTER", UIParent, "CENTER", 0, -150)
 
 frame:SetBackdrop({
@@ -60,8 +61,8 @@ frame:Hide()
 -- instead of enforcing large minimum dimensions for every text element.
 local visual = CreateFrame("Frame", nil, frame)
 visual:SetPoint("CENTER", frame, "CENTER", 0, 0)
-visual:SetWidth(118)
-visual:SetHeight(112)
+visual:SetWidth(windowLayout.compactWidth)
+visual:SetHeight(windowLayout.compactHeight)
 visual:EnableMouse(false)
 
 local title = visual:CreateFontString(
@@ -370,8 +371,8 @@ frame:SetScript(
 
 local function UpdateIconLayout()
     local expanded = Tracker.GetOption("expanded")
-    local baseWidth = expanded and 212 or 118
-    local baseHeight = expanded and 130 or 112
+    local baseWidth = expanded and windowLayout.expandedWidth or windowLayout.compactWidth
+    local baseHeight = expanded and windowLayout.expandedHeight or windowLayout.compactHeight
 
     -- Scale the whole content uniformly, including icons and names.
     -- With no mana footer, the spell artwork and text get more space.
@@ -497,8 +498,8 @@ frame:SetScript(
 )
 
 local function SetDimensions(expanded)
-    local baseWidth = expanded and 212 or 118
-    local baseHeight = expanded and 130 or 112
+    local baseWidth = expanded and windowLayout.expandedWidth or windowLayout.compactWidth
+    local baseHeight = expanded and windowLayout.expandedHeight or windowLayout.compactHeight
     local scale = Tracker.GetWindowScale(expanded)
 
     -- Compact minimum: about 47x45 px; expanded: about 85x52 px.

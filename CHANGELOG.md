@@ -2,6 +2,43 @@
 
 ## [Unreleased]
 
+### Added — Fear Ward raid-only visibility (2026-12-14)
+- Added Show only in ZG, Onyxia and Naxxramas under Tools > Fear Ward, off by default and saved per character. With Enable on, the window follows instance entry/exit automatically; unchecking restores visibility anywhere. Target, size and position remain saved.
+- Uses instance map IDs 309/249/533 when available and guarded Vanilla instance-name fallback. Outdoor areas never qualify by name alone. The window refresh ticker stops outside allowed instances; zone events restore it on entry. Master disable removes all assistant events.
+- Mocked checks passed for allowed/other raids, outdoors, Vanilla name fallback, entry/exit/toggle/ticker lifecycle and disable. Existing mouse/size checks and syntax validation passed. In-game verification remains pending.
+
+### Changed — Fear Ward icon and buff colors (2026-12-14)
+- Increased the Fear Ward icon from 36 to 48 base pixels while preserving shared window size/scale. Adjusted recipient/status spacing and shortened HUD messages; full reasons remain in the tooltip.
+- The window background and border are yellow when no preferred player is configured, green when the preferred player has Fear Ward, red otherwise. Color reflects buff presence rather than spell readiness/cooldown. Active wards retain full icon opacity.
+- Local syntax/layout and mouse callback checks passed; in-game visual validation remains pending.
+
+### Fixed — Fear Ward mouse callback compatibility (2026-12-14)
+- Fixed the floating window OnClick handler interpreting a dispatcher-provided frame as the mouse button, silently skipping both casting and target designation. It now accepts (self, button), a direct button argument and Vanilla arg1, and ignores events without an identifiable supported button.
+- Regression mocks cover all four input routes for left/right casts and Ctrl designation/clear. Previous gesture mocks only exercised direct button arguments. In-game confirmation remains pending.
+
+### Changed — Fear Ward clear gesture and size control (2026-12-14)
+- Ctrl + right-click on the floating Fear Ward window clears the preferred player without casting. Plain right-click still self-casts. Tooltip and options text describe all four gestures.
+- Added a Window size slider (40%–120%, 5% steps) and reset button under Tools > Fear Ward. It edits the existing shared Compact scale, updates the floating window immediately and stays synchronized with Book of Prayer/Resurrection changes. Expanded scale and saved positions are retained; disabled controls cannot change size.
+- Mocked checks passed for all click gestures, no casting on clear, slider rounding/bounds/live size, preserved Expanded scale and disabled slider guard. Client validation remains pending.
+
+### Changed — Fear Ward window mouse controls (2026-12-14)
+- Left-click casts on the preferred player; right-click casts on yourself without changing that preference and works with no preferred player configured. Ctrl + left-click remembers the current friendly player without casting or opening options. Missing/invalid targets retain the previous preference.
+- Both cast paths recheck the actual recipient's readiness and overwrite protection. Vanilla self-cast validation uses the self GUID while restoring the selected target. Ctrl gestures do not start a window drag; releasing a drag cannot trigger either cast path. Window/options tooltips describe the controls.
+- Mocked UI/core checks passed for all three gestures, independent self-casting, preserved target preference, recipient-specific ward protection, Vanilla self-target validation/restoration and drag suppression. In-game mouse input validation remains pending.
+
+### Changed — Shared floating window dimensions and user scale (2026-12-14)
+- Book of Prayer, Resurrection, Auto Mana and Fear Ward now use one shared layout: compact 118 x 112 and expanded 212 x 130 where supported. Icon/card text is fitted to those dimensions; expanded Resurrection text respects the narrower width. Absorption bars retain their bar layout.
+- The Book of Prayer's existing per-character compact/expanded scale is authoritative; no reset to 100% is performed. Auto Mana and Fear Ward follow its compact scale, while Resurrection follows the corresponding mode. Changing the Resurrection size control/resize handles updates the same shared scale. Existing positions are retained; visual content and clickable bounds scale together, with crisp outer borders.
+- Validation: mocked UI checks passed at saved 65% and live 40%, 80% and 120%, including disabled visibility, content scaling and the shared Resurrection setters. All 45 Lua files parsed with the available Lua 5.4 library; both TOC load orders passed. In-game layout/readability and dragging at small scales remain pending.
+
+### Added — Manual Fear Ward Assistant (2026-12-11)
+- Added Tools > Fear Ward and a minimap menu toggle, independent of the existing Announcer. Disabled by default; settings, preferred player and floating-window position are saved per character.
+- Choose the selected friendly player or yourself. The assistant resolves the preferred name to current group tokens and pins its GUID for the session where available; it waits when that player is unavailable instead of substituting another player. The window shows recipient, active ward, cooldown and readiness.
+- Only a manual icon click dispatches a cast, with fresh learned-spell, player/recipient, buff, cooldown and optional range/LoS/mana checks. Existing wards always block this assistant even if the Announcer guard is off. No automatic reapplication, target selection from events, or spell queuing is added.
+- ClassicAPI casts directly at the preferred unit. Vanilla temporarily selects and verifies that recipient during the click, casts once, then restores the previous selection. A pre-existing spell-target cursor is left untouched. Cast API rejection does not trigger fallback or retry. Dragging cannot cast; disable hides the window and removes all assistant events/ticking.
+- Improved the shared Fear Ward aura presence check to retain its Vanilla texture fallback when optional ClassicAPI readers are missing or fail. Valid negative modern reads remain authoritative.
+- Validation: Lua 5.0.3 syntax, both TOCs, mocked core readiness/cast/target-identity/fallback/disable checks and UI click/drag checks passed. Client validation remains pending, including combat clicks, target restoration, Announcer/Auto Mana hooks, saved preferences, native cooldown display and tab layout.
+
 ### Added — School-specific absorption bars (2026-12-11)
 - Shield Tracker now includes an independent, optional School absorbs / protection potions toggle. Separate school-colored bars show active Fire, Frost, Nature, Shadow, Arcane and Holy protection potions, Fire/Frost/Shadow Ward and Fire/Ice Deflector effects on the player. Icon, duration and estimate/unknown capacity are shown beside PW:S; all bars share its position/lock.
 - ClassicAPI application events seed reference base estimates; potion rolls and server modifiers can differ. Existing auras after reload have unknown remaining capacity. Only a single compatible absorb without a universal shield receives combat-log deductions. Overlapping shields invalidate attribution instead of assigning the same damage twice. Unknown/expired/removed effects do not generate fictional totals. Native English tooltip fallback detects absorption descriptions and displays presence/duration only; ordinary resistance buffs are excluded. No ShieldBuddy or SuperWoW dependency is added.

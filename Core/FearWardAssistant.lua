@@ -3,10 +3,11 @@ local PC = PriestCompanion
 local M = {}
 PC.Modules.FearWardAssistant = M
 local frame = CreateFrame("Frame")
-local settings = { enabled=false, locked=false, raidOnly=false, x=125, y=-180 }
+local settings = { enabled=false, locked=false, raidOnly=false, groupOnly=false, combatOnly=false, x=125, y=-180 }
 local loaded, preferredGUID, spellSlot, spellName = false, nil, nil, "Fear Ward"
 local listeners, cooldownBuffer = {}, {}
 local elapsed, lastClick = 0, nil
+local inCombat = false
 local function Truth(v) return v == true or v == 1 end
 local function Notify() for _,fn in ipairs(listeners) do fn() end end
 local function Save()
@@ -75,6 +76,8 @@ end
 -- without the extended instance ID return; an instance gate excludes outdoors.
 function M.ShouldShow()
     if not settings.enabled then return false end
+    if settings.groupOnly and GetNumRaidMembers()==0 and GetNumPartyMembers()==0 then return false end
+    if settings.combatOnly and not inCombat then return false end
     if not settings.raidOnly then return true end
     local name,kind,mapID
     if type(GetInstanceInfo)=="function" then
@@ -209,7 +212,8 @@ local function UpdateActivity()
     frame:UnregisterAllEvents();frame:SetScript("OnUpdate",nil);elapsed=0
     if not loaded then frame:RegisterEvent("VARIABLES_LOADED");return end
     if not settings.enabled then Notify();return end
-    local events={"PLAYER_ENTERING_WORLD","SPELLS_CHANGED","SPELL_UPDATE_COOLDOWN","PLAYER_TARGET_CHANGED",
+    inCombat=type(UnitAffectingCombat)=="function" and Truth(UnitAffectingCombat("player")) or false
+    local events={"PLAYER_REGEN_DISABLED","PLAYER_REGEN_ENABLED","PLAYER_ENTERING_WORLD","SPELLS_CHANGED","SPELL_UPDATE_COOLDOWN","PLAYER_TARGET_CHANGED",
         "PARTY_MEMBERS_CHANGED","RAID_ROSTER_UPDATE","PLAYER_AURAS_CHANGED","PLAYER_DEAD","PLAYER_ALIVE","PLAYER_UNGHOST",
         "ZONE_CHANGED_NEW_AREA","ZONE_CHANGED","ZONE_CHANGED_INDOORS"}
     for _,name in ipairs(events) do frame:RegisterEvent(name) end
@@ -220,10 +224,10 @@ end
 function M.GetOption(key) return settings[key] end
 function M.AddListener(fn) table.insert(listeners,fn) end
 function M.SetOption(key,value)
-    if key~="enabled" and key~="locked" and key~="raidOnly" then return end
+    if key~="enabled" and key~="locked" and key~="raidOnly" and key~="groupOnly" and key~="combatOnly" then return end
     settings[key]=value and true or false;Save()
     if key=="enabled" then lastClick=nil;UpdateActivity()
-    elseif key=="raidOnly" then UpdateTicker();Notify() else Notify() end
+    elseif key=="raidOnly" or key=="groupOnly" or key=="combatOnly" then UpdateTicker();Notify() else Notify() end
 end
 function M.SetPosition(x,y)
     if type(x)=="number" and type(y)=="number" and x==x and y==y and math.abs(x)<10000 and math.abs(y)<10000 then
@@ -236,15 +240,22 @@ frame:SetScript("OnEvent",function()
         PriestCompanionCharDB=PriestCompanionCharDB or {}
         local saved=PriestCompanionCharDB.fearWardAssistant
         if type(saved)=="table" then
-            for _,k in ipairs({"enabled","locked","raidOnly"}) do if type(saved[k])=="boolean" then settings[k]=saved[k] end end
+            for _,k in ipairs({"enabled","locked","raidOnly","groupOnly","combatOnly"}) do if type(saved[k])=="boolean" then settings[k]=saved[k] end end
             if type(saved.targetName)=="string" and saved.targetName~="" then settings.targetName=saved.targetName end
             M.SetPosition(tonumber(saved.x) or 125,tonumber(saved.y) or -180)
         end
         loaded=true;Save();UpdateActivity()
     elseif settings.enabled then
+        if event=="PLAYER_REGEN_DISABLED" then inCombat=true
+        elseif event=="PLAYER_REGEN_ENABLED" then inCombat=false
+        elseif event=="PLAYER_ENTERING_WORLD" then
+            inCombat=type(UnitAffectingCombat)=="function" and Truth(UnitAffectingCombat("player")) or false
+        end
         if event=="SPELLS_CHANGED" or event=="PLAYER_ENTERING_WORLD" then ScanSpell() end
         if event=="PLAYER_ENTERING_WORLD" or event=="ZONE_CHANGED_NEW_AREA"
-        or event=="ZONE_CHANGED" or event=="ZONE_CHANGED_INDOORS" then UpdateTicker() end
+        or event=="ZONE_CHANGED" or event=="ZONE_CHANGED_INDOORS"
+        or event=="PLAYER_REGEN_DISABLED" or event=="PLAYER_REGEN_ENABLED"
+        or event=="PARTY_MEMBERS_CHANGED" or event=="RAID_ROSTER_UPDATE" then UpdateTicker() end
         Notify()
     end
 end)

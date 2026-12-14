@@ -2,8 +2,8 @@
 
 The roadmap tracks outstanding improvements and ongoing verification. Released functionality belongs in [CHANGELOG.md](CHANGELOG.md), not here.
 
-**Review date:** 2026-12-11
-**Current release:** `0.5.0`
+**Review date:** 2026-12-14
+**Current release:** `0.6.0`
 **Future development:** each new feature gets its own branch from `main`; implement and test there before an explicitly authorized merge into `main`.
 
 **Release decision (2026-10-26):** maintainer confirmed the minimap tests passed and authorized closing v0.5.0 and integration into main. Historical checks for unrelated modules remain separate follow-up work.
@@ -20,6 +20,11 @@ The roadmap tracks outstanding improvements and ongoing verification. Released f
 - **Loot table presentation:** Incindis (52145), Sulfuron Harbinger (12098), Lucifron (12118), and Shazzrah (12264) keep loot data but intentionally hide the full table in Source Details.
 
 ## Current integration validation and assistant design
+
+- **Version 0.6.0 (2026-12-14):** maintainer authorized versioning and pushing the current feature branch. Includes Auto Mana, Shield Tracker enhancements, optional ClassicAPI integrations, Fear Ward Assistant, shared window sizing, README and General overview. This version change does not mark outstanding in-game checks as passed. Main merge remains separate.
+
+- README and General overview (2026-12-14, v0.6.0): review README content and open /priest options to inspect the introduction, four navigation cards, labels and minimap controls within the current frame size. No main window size increase.
+- Fear Ward group/combat filters (2026-12-14, v0.6.0): validate solo/party/raid transitions, entering/leaving combat, combined instance/group/combat filters, hidden-window ticker pause, module disabled state and preference persistence after /reload. Local combination/lifecycle checks passed.
 
 - Fear Ward optional raid-only visibility: validate entry, exit and /reload in Zul'Gurub, Onyxia's Lair and Naxxramas, plus another raid/outdoor location. Verify that the enabled module follows the filter, disabling the filter shows it anywhere, and preferences survive. Local ID/name and ticker lifecycle mocks passed; in-game validation remains pending.
 

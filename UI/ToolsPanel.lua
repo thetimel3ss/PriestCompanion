@@ -102,7 +102,7 @@ autoManaScroll:Hide()
 PC.UI.AutoManaOptionsPanel = autoManaScroll
 PC.UI.ToolsAutoManaContent = autoManaChild
 
-local fearWardScroll, fearWardChild = CreateToolScroll("PriestCompanionFearWardAssistantScroll", 580)
+local fearWardScroll, fearWardChild = CreateToolScroll("PriestCompanionFearWardAssistantScroll", 644)
 fearWardScroll:Hide()
 PC.UI.FearWardAssistantOptionsPanel = fearWardScroll
 PC.UI.FearWardAssistantContent = fearWardChild

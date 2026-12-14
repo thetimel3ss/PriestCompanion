@@ -41,8 +41,14 @@ Check("locked","Lock position",122,"Prevents dragging the floating window. Your 
 Check("raidOnly","Show only in ZG, Onyxia and Naxxramas",154,
     "With Enable on, automatically show this window only inside Zul'Gurub, Onyxia's Lair or Naxxramas. "..
     "Entering or leaving updates visibility. Outside those instances the window is hidden and its refresh ticker stops. "..
-    "Uncheck to show it anywhere. Preferred target, size and position are preserved.")
-local targetText=Label("",198)
+    "Uncheck to remove the instance filter. All checked visibility filters apply together. Preferred target, size and position are preserved.")
+Check("groupOnly","Show only in a party or raid",186,
+    "Hide the window while solo. Join or leave a party/raid to update visibility automatically. "..
+    "All checked visibility filters must be satisfied together. Your preferred player and position are preserved.")
+Check("combatOnly","Show only in combat",218,
+    "Show the window only while your character is in combat. It hides when combat ends. "..
+    "This changes visibility only; spells still require a manual click. All checked visibility filters apply together.")
+local targetText=Label("",262)
 local function Button(text,x,y,width,fn,help)
     local button=CreateFrame("Button",nil,child,"UIPanelButtonTemplate")
     button:SetWidth(width);button:SetHeight(24);button:SetPoint("TOPLEFT",child,"TOPLEFT",x,-y)
@@ -50,23 +56,23 @@ local function Button(text,x,y,width,fn,help)
     button:SetScript("OnEnter",function() Tip(button,text,help) end);button:SetScript("OnLeave",HideTip)
     return button
 end
-Button("Use current target",14,235,165,function() Report(M.SetTarget("target")) end,
+Button("Use current target",14,299,165,function() Report(M.SetTarget("target")) end,
     "Remember the selected friendly player. Group position changes do not change the preferred player. If they leave the group and are no longer selected, the assistant waits instead of choosing someone else.")
-Button("Use myself",193,235,160,function() Report(M.SetTarget("player")) end,
+Button("Use myself",193,299,160,function() Report(M.SetTarget("player")) end,
     "Choose yourself as the preferred recipient. This only changes the assistant's target; it does not cast.")
-Button("Clear preferred target",14,271,165,function() M.ClearTarget() end,
+Button("Clear preferred target",14,335,165,function() M.ClearTarget() end,
     "Forget the preferred player. No other player is substituted automatically.")
-Button("Reset position",193,271,160,M.ResetPosition,"Return the floating window to its default position.")
-Label("An active Fear Ward always blocks this assistant's cast, even when the Announcer's overwrite prevention is off. Announcements still follow the Announcer's own settings.",319)
-Label("ClassicAPI casts directly at the preferred unit. The Vanilla fallback temporarily selects that player during your click and restores your previous selection. Range checks are best-effort; the game makes the final decision.",384)
-Label("Window size",454)
+Button("Reset position",193,335,160,M.ResetPosition,"Return the floating window to its default position.")
+Label("An active Fear Ward always blocks this assistant's cast, even when the Announcer's overwrite prevention is off. Announcements still follow the Announcer's own settings.",383)
+Label("ClassicAPI casts directly at the preferred unit. The Vanilla fallback temporarily selects that player during your click and restores your previous selection. Range checks are best-effort; the game makes the final decision.",448)
+Label("Window size",518)
 local scaleSlider=CreateFrame("Slider","PriestCompanionFearWardAssistantScale",child,"OptionsSliderTemplate")
 scaleSlider:SetWidth(194);scaleSlider:SetHeight(17)
-scaleSlider:SetPoint("TOPLEFT",child,"TOPLEFT",25,-486)
+scaleSlider:SetPoint("TOPLEFT",child,"TOPLEFT",25,-550)
 scaleSlider:SetMinMaxValues(0.40,1.20)
 if type(scaleSlider.SetValueStep)=="function" then scaleSlider:SetValueStep(0.05) end
 local scaleLabel=child:CreateFontString(nil,"OVERLAY","GameFontHighlightSmall")
-scaleLabel:SetPoint("TOPLEFT",child,"TOPLEFT",232,-482);scaleLabel:SetWidth(110)
+scaleLabel:SetPoint("TOPLEFT",child,"TOPLEFT",232,-546);scaleLabel:SetWidth(110)
 local syncingScale=false
 local function SyncScale()
     syncingScale=true
@@ -88,7 +94,7 @@ scaleSlider:SetScript("OnEnter",function()
         "Changing it updates those compact windows too; the Expanded scale is preserved.")
 end)
 scaleSlider:SetScript("OnLeave",HideTip)
-Button("Reset window size",14,521,165,function()
+Button("Reset window size",14,585,165,function()
     PC.Modules.PrayerTracker.SetWindowScale(1,false)
 end,"Restore the shared Compact window scale to 100%. Expanded scale and saved positions are preserved.")
 local button=CreateFrame("Button","PriestCompanionFearWardAssistantButton",UIParent)

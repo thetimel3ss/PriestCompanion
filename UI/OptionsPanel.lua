@@ -173,70 +173,64 @@ local function CreateLabel(parent, text, x, y, width, font)
     return label
 end
 
-CreateLabel(
-    general,
-    "Priest Companion",
-    15,
-    -18,
-    380,
-    "GameFontNormal"
-)
+CreateLabel(general, "Priest Companion", 16, -14, 390, "GameFontNormal")
+CreateLabel(general, "Priest tools, healing trackers and wand progression for Vanilla WoW.",
+    18, -41, 390)
+local versionLabel = CreateLabel(general, "Addon Version", 18, -68, 390)
+local flavorLabel = CreateLabel(general, "Client Flavor", 18, -88, 390)
+CreateLabel(general, "Getting started", 18, -114, 390, "GameFontNormalSmall")
+CreateLabel(general, "Open with /priest or /pc, or use the minimap button. Enable and configure the modules you want in the sections below.",
+    18, -134, 390)
 
-local versionLabel = CreateLabel(
-    general,
-    "Addon Version",
-    18,
-    -61,
-    390
-)
-
-local flavorLabel = CreateLabel(
-    general,
-    "Client Flavor",
-    18,
-    -86,
-    390
-)
-
-CreateLabel(
-    general,
-    "Guides currently contains Wand Progression and acquisition details.",
-    18,
-    -137,
-    385
-)
-
-CreateLabel(
-    general,
-    "Use Mods to inspect optional client extensions and compatibility.",
-    18,
-    -175,
-    385
-)
-
-CreateLabel(
-    general,
-    "Tools contains Resurrection Assistant and Book of Prayer Tracker.",
-    18,
-    -213,
-    385
-)
-
-CreateLabel(
-    general,
-    "Announcer contains Fear Ward and Resurrection announcements.",
-    18,
-    -250,
-    385
-)
+local function CreateShortcut(id, title, summary, details, x, y)
+    local shortcut = CreateFrame("Button", nil, general)
+    shortcut:SetWidth(190); shortcut:SetHeight(48)
+    shortcut:SetPoint("TOPLEFT", general, "TOPLEFT", x, -y)
+    shortcut:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 8, edgeSize = 9,
+        insets = {left = 3, right = 3, top = 3, bottom = 3}
+    })
+    shortcut:SetBackdropColor(0.04, 0.04, 0.09, 0.8)
+    shortcut:SetBackdropBorderColor(0.45, 0.45, 0.55, 1)
+    CreateLabel(shortcut, title, 9, -6, 172, "GameFontNormalSmall")
+    CreateLabel(shortcut, summary, 9, -22, 172)
+    shortcut:SetScript("OnClick", function()
+        if id == "guides" then PC.UI.SelectTab("wands")
+        else PC.UI.SelectTab("options", nil, id) end
+    end)
+    shortcut:SetScript("OnEnter", function()
+        shortcut:SetBackdropBorderColor(0.9, 0.75, 0.3, 1)
+        if GameTooltip then
+            GameTooltip:SetOwner(shortcut, "ANCHOR_RIGHT")
+            GameTooltip:SetText(title)
+            GameTooltip:AddLine(details, 1, 1, 1, true)
+            GameTooltip:Show()
+        end
+    end)
+    shortcut:SetScript("OnLeave", function()
+        shortcut:SetBackdropBorderColor(0.45, 0.45, 0.55, 1)
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+    return shortcut
+end
+CreateShortcut("guides", "Guides", "Wand progression and sources.",
+    "Browse wands, compare progression and inspect acquisition details, quests, vendors and instance sources.", 16, 174)
+CreateShortcut("announcer", "Announcer", "Spell, mana and survival alerts.",
+    "Configure independent Fear Ward, Resurrection, Mana and Aggro / Near Death / Death announcements and their channels.", 216, 174)
+CreateShortcut("tools", "Tools", "Assistants, trackers and mana items.",
+    "Configure Resurrection Assistant, Book of Prayer, Shield Tracker, Auto Mana and Fear Ward Assistant.", 16, 230)
+CreateShortcut("mods", "Mods", "Extensions and compatibility.",
+    "Inspect optional client extensions and the capabilities available to this client. Modules keep their existing fallback behavior where supported.", 216, 230)
 
 -- Account-wide launcher visibility; independent from module Enable settings.
 local minimapBox = CreateFrame("CheckButton", "PriestCompanionMinimapVisible",
     general, "UICheckButtonTemplate")
 minimapBox:SetWidth(24)
 minimapBox:SetHeight(24)
-minimapBox:SetPoint("TOPLEFT", general, "TOPLEFT", 14, -290)
-local minimapLabel = CreateLabel(general, "Show minimap button", 44, -295, 220)
+minimapBox:SetPoint("TOPLEFT", general, "TOPLEFT", 14, -300)
+local minimapLabel = CreateLabel(general, "Show minimap button", 44, -305, 180)
 minimapBox:SetScript("OnClick", function()
     local launcher = PC.UI.MinimapButton
     if launcher then
@@ -247,8 +241,8 @@ local minimapLock = CreateFrame("CheckButton", "PriestCompanionMinimapLocked",
     general, "UICheckButtonTemplate")
 minimapLock:SetWidth(24)
 minimapLock:SetHeight(24)
-minimapLock:SetPoint("TOPLEFT", general, "TOPLEFT", 230, -290)
-CreateLabel(general, "Lock position", 260, -295, 150)
+minimapLock:SetPoint("TOPLEFT", general, "TOPLEFT", 230, -300)
+CreateLabel(general, "Lock position", 260, -305, 150)
 minimapLock:SetScript("OnClick", function()
     local launcher = PC.UI.MinimapButton
     if launcher then
@@ -259,7 +253,7 @@ local minimapReset = CreateFrame("Button", "PriestCompanionMinimapReset",
     general, "UIPanelButtonTemplate")
 minimapReset:SetWidth(170)
 minimapReset:SetHeight(23)
-minimapReset:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -326)
+minimapReset:SetPoint("TOPLEFT", general, "TOPLEFT", 18, -334)
 minimapReset:SetText("Reset minimap position")
 minimapReset:SetScript("OnClick", function()
     local launcher = PC.UI.MinimapButton

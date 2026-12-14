@@ -11,7 +11,3 @@ PriestCompanion.UI.FloatingWindowLayout = {
     textWidth = 100,
     footerOffset = 8
 }
-
-function PriestCompanion.UI.GetFloatingWindowScale(expanded)
-    return PriestCompanion.Modules.PrayerTracker.GetWindowScale(expanded and true or false)
-end

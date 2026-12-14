@@ -2,20 +2,21 @@
 local PC = PriestCompanion
 local M = {}
 PC.Modules.AutoMana = M
-local settings = { enabled = false, automatic = false, trigger = "missing",
-    combatOnly = true, minGroup = 1,
-    tea = false, potion = false, rejuvenation = false, flask = false,
+local settings = { windowScale=0, enabled = false, automatic = false, trigger = "missing",
+    combatOnly = true, groupOnly = false, minGroup = 1,
+    tea = false, potion = false, rejuvenation = false, runes = false, flask = false,
     continueSpell = false, locked = false, x = 0, y = -180 }
 local frame = CreateFrame("Frame")
 local loaded, installed, busy = false, false, false
 local lastAttempt = -100
 local listeners, pending, serial = {}, nil, 0
 local tooltip
+local priorityOrder = { "tea", "rejuvenation", "runes", "potion", "flask" }
 local function UpdateSubscriptions()
     frame:UnregisterAllEvents()
     if not loaded then frame:RegisterEvent("VARIABLES_LOADED"); return end
     if not settings.enabled then return end
-    local events = { "BAG_UPDATE", "UNIT_INVENTORY_CHANGED",
+    local events = { "BAG_UPDATE", "UNIT_INVENTORY_CHANGED", "UNIT_HEALTH",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PARTY_MEMBERS_CHANGED",
         "RAID_ROSTER_UPDATE", "PLAYER_DEAD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
         "PLAYER_TARGET_CHANGED", "PLAYER_LEAVING_WORLD", "PLAYER_ENTERING_WORLD" }
@@ -27,12 +28,39 @@ local function Notify()
 end
 function M.AddListener(fn) table.insert(listeners, fn) end
 function M.GetOption(key) return settings[key] end
+function M.ShouldShowHUD()
+    if not settings.enabled then return false end
+    if not settings.groupOnly then return true end
+    local raid, party = GetNumRaidMembers(), GetNumPartyMembers()
+    if raid == 0 and party == 0 then return false end
+    local size = raid > 0 and raid or party + 1
+    return size >= settings.minGroup
+end
 function M.CanContinue()
     return type(QueueScript) == "function"
         and (type(GetUnitGUID) == "function" or type(UnitGUID) == "function")
 end
 local function Save()
-    if loaded then PriestCompanionCharDB.autoMana = settings end
+    if loaded then
+        settings.priorityOrder = M.GetPriority()
+        PriestCompanionCharDB.autoMana = settings
+    end
+end
+-- Seed once from the previously shared scale, then persist independently.
+function M.GetWindowScale()
+    local scale=tonumber(settings.windowScale)
+    if not scale or scale~=scale or scale<0.4 or scale>1.2 then
+        local prayer=PC.Modules.PrayerTracker
+        scale=prayer and prayer.GetWindowScale(false) or 1
+        if loaded then settings.windowScale=scale;Save() end
+    end
+    return scale
+end
+function M.SetWindowScale(raw)
+    local value=tonumber(raw)
+    if not value or value~=value then return false end
+    settings.windowScale=math.floor(math.max(0.4,math.min(1.2,value))*20+0.5)/20
+    Save();Notify();return true
 end
 local function CancelPending()
     pending = nil
@@ -179,11 +207,56 @@ local items = {
     { id = 15723, option = "tea", name = "Tea with Sugar", low = 1050, high = 1751 },
     { id = 18253, option = "rejuvenation", name = "Major Rejuvenation Potion", low = 1440, high = 1760 },
     { id = 13444, option = "potion", name = "Major Mana Potion", low = 1350, high = 2250 },
+    { id = 12662, option = "runes", name = "Demonic Rune", low = 900, high = 1501, rune = true, healthHigh = 1001 },
+    { id = 20520, option = "runes", name = "Dark Rune", low = 900, high = 1501, rune = true, healthHigh = 1001 },
     -- Flask refill behavior is server-specific, not its maximum-mana buff.
     { id = 13511, option = "flask", name = "Flask of Distilled Wisdom", flask = true }
 }
 local itemByID = {}
 for _, item in ipairs(items) do itemByID[item.id] = item end
+local defaultPriority = { "tea", "rejuvenation", "runes", "potion", "flask" }
+local orderedItems = items
+local function ApplyPriority(saved)
+    local order, seen = {}, {}
+    if type(saved) == "table" then
+        for _, key in ipairs(saved) do
+            if (key == "tea" or key == "rejuvenation" or key == "potion" or key == "runes" or key == "flask") and not seen[key] then
+                table.insert(order, key); seen[key] = true
+            end
+        end
+    end
+    for _, key in ipairs(defaultPriority) do
+        if not seen[key] then table.insert(order, key) end
+    end
+    priorityOrder, orderedItems = order, {}
+    for _, key in ipairs(order) do
+        for _, spec in ipairs(items) do
+            if spec.option == key then table.insert(orderedItems, spec) end
+        end
+    end
+end
+function M.GetPriority()
+    local copy = {}
+    for i, key in ipairs(priorityOrder) do copy[i] = key end
+    return copy
+end
+function M.MoveConsumable(key, direction)
+    if not loaded or not settings.enabled or (direction ~= -1 and direction ~= 1) then return false end
+    local order = M.GetPriority()
+    for index, entry in ipairs(order) do
+        if entry == key then
+            local destination = index + direction
+            if destination < 1 or destination > table.getn(order) then return false end
+            order[index], order[destination] = order[destination], order[index]
+            ApplyPriority(order); Save(); Notify(); return true
+        end
+    end
+    return false
+end
+function M.ResetPriority()
+    if not loaded or not settings.enabled then return false end
+    ApplyPriority(defaultPriority); Save(); Notify(); return true
+end
 local inventory, inventoryDirty, itemTooltip = {}, true, nil
 local function ItemID(link)
     local _, _, raw = string.find(link or "", "item:(%d+)")
@@ -201,11 +274,19 @@ local function Recovery(bag, slot, spec)
     itemTooltip:ClearLines()
     itemTooltip:SetBagItem(bag, slot)
     local low, high
+    local healthHigh = spec.healthHigh
     for i = 1, itemTooltip:NumLines() do
         local line = getglobal("PriestCompanionAutoManaItemTooltipTextLeft" .. i)
         local text = line and line:GetText()
         if text then
             text = string.lower(text)
+            if spec.rune then
+                local _, _, cost = string.find(text, "cost of%s+%d[%d,]*%s+to%s+(%d[%d,]*)%s+life")
+                if not cost then
+                    _, _, cost = string.find(text, "cost of%s+%d[%d,]*%s+to%s+(%d[%d,]*)%s+health")
+                end
+                if cost then healthHigh = tonumber((string.gsub(cost, ",", ""))) end
+            end
             local manaAt = string.find(text, string.lower(MANA or "Mana"), 1, true)
             -- Do not confuse max-mana buffs or food's regeneration with an
             -- instant refill. Unsupported/localized wording uses marked estimates.
@@ -227,13 +308,13 @@ local function Recovery(bag, slot, spec)
                     low = amount and tonumber((string.gsub(amount, ",", "")))
                     high = low
                 end
-                if low and high then break end
+                if low and high and not spec.rune then break end
             end
         end
     end
     itemTooltip:Hide()
-    if low and high and low > 0 and high >= low then return low, high, true end
-    return spec.low, spec.high, false
+    if low and high and low > 0 and high >= low then return low, high, true, healthHigh end
+    return spec.low, spec.high, false, healthHigh
 end
 local function ScanInventory()
     inventory = {}
@@ -244,9 +325,9 @@ local function ScanInventory()
             local id = ItemID(GetContainerItemLink(bag, slot))
             local spec = itemByID[id]
             if spec then
-                local ok, low, high, live = pcall(Recovery, bag, slot, spec)
-                if not ok then low, high, live = spec.low, spec.high, false end
-                local entry = { id = id, bag = bag, slot = slot, low = low, high = high, live = live }
+                local ok, low, high, live, healthHigh = pcall(Recovery, bag, slot, spec)
+                if not ok then low, high, live, healthHigh = spec.low, spec.high, false, spec.healthHigh end
+                local entry = { id = id, bag = bag, slot = slot, low = low, high = high, live = live, healthHigh = healthHigh }
                 inventory[id] = inventory[id] or {}
                 table.insert(inventory[id], entry)
             end
@@ -290,14 +371,16 @@ function M.GetNextConsumable(context, manual, displayCooldown)
     end
     if inventoryDirty then ScanInventory() end
     local cooling
-    for _, spec in ipairs(items) do
+    for _, spec in ipairs(orderedItems) do
         if settings[spec.option] then
             for _, entry in ipairs(inventory[spec.id] or {}) do
                 local low, high = entry.low, entry.high
                 if spec.flask then low = math.max(0, 2000 - mana); high = low end
                 local fits = manual or settings.trigger == "insufficient"
                     or (high and missing >= math.min(high, maximum))
-                if (not spec.flask or mana < 2000) and fits and low and high then
+                local enoughHealth = not spec.rune or (type(UnitHealth) == "function"
+                    and type(entry.healthHigh) == "number" and UnitHealth("player") > entry.healthHigh)
+                if enoughHealth and (not spec.flask or mana < 2000) and fits and low and high then
                     local icon, count, locked = GetContainerItemInfo(entry.bag, entry.slot)
                     local start, duration, usable = GetContainerItemCooldown(entry.bag, entry.slot)
                     if (type(start) ~= "number" or type(duration) ~= "number" or usable == nil)
@@ -313,7 +396,7 @@ function M.GetNextConsumable(context, manual, displayCooldown)
                         local choice = { id = entry.id, bag = entry.bag, slot = entry.slot,
                             icon = icon, name = name or spec.name, low = low, high = high,
                             gainLow = math.min(low, missing), gainHigh = math.min(high, missing),
-                            live = entry.live, flask = spec.flask,
+                            live = entry.live, flask = spec.flask, healthHigh = entry.healthHigh,
                             ready = remaining == 0 and not throttled,
                             cooldownStart = start, cooldownDuration = duration, cooldownRemaining = remaining }
                         if remaining == 0 then return choice, throttled and "Waiting" or nil end
@@ -347,7 +430,7 @@ function M.UseManual()
     CancelPending()
     local used = M.TryConsume(nil, true)
     if not used and DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage("Priest Companion: no eligible mana consumable (check Enable, combat/group rules, mana, selected items and cooldowns).")
+        DEFAULT_CHAT_FRAME:AddMessage("Priest Companion: no eligible mana consumable (check Enable, combat/group rules, mana, rune health cost, selected items and cooldowns).")
     end
     return used
 end
@@ -507,6 +590,11 @@ local function InstallHooks()
     end
 end
 function M.SetOption(key, value)
+    if key == "windowScale" then return M.SetWindowScale(value) end
+    if key == "groupOnly" then
+        settings.groupOnly = value and true or false
+        Save(); Notify(); return
+    end
     if settings[key] == nil then return end
     CancelPending()
     if key == "trigger" then
@@ -539,14 +627,18 @@ frame:SetScript("OnEvent", function()
                 end
             end
         end
+        ApplyPriority(type(saved) == "table" and saved.priorityOrder)
         if settings.trigger ~= "insufficient" then settings.trigger = "missing" end
         -- Migrate legacy arbitrary sizes to the next offered threshold.
         local size = settings.minGroup
         settings.minGroup = size <= 1 and 1 or (size <= 5 and 5 or (size <= 10 and 10 or 20))
         loaded = true
+        M.GetWindowScale()
         CancelPending(); Save(); UpdateSubscriptions()
         if settings.enabled and settings.automatic then InstallHooks() end
         Notify()
+    elseif event == "UNIT_HEALTH" then
+        if arg1 == "player" then Notify() end
     elseif event == "UNIT_POWER_UPDATE" or event == "UNIT_MAXPOWER" then
         if arg1 == "player" and arg2 == "MANA" then CheckPending(); Notify() end
     elseif event == "UNIT_MANA" or event == "UNIT_MAXMANA" then

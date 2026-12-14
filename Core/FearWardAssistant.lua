@@ -3,7 +3,7 @@ local PC = PriestCompanion
 local M = {}
 PC.Modules.FearWardAssistant = M
 local frame = CreateFrame("Frame")
-local settings = { enabled=false, locked=false, raidOnly=false, groupOnly=false, combatOnly=false, x=125, y=-180 }
+local settings = { windowScale=0, enabled=false, locked=false, raidOnly=false, groupOnly=false, combatOnly=false, x=125, y=-180 }
 local loaded, preferredGUID, spellSlot, spellName = false, nil, nil, "Fear Ward"
 local listeners, cooldownBuffer = {}, {}
 local elapsed, lastClick = 0, nil
@@ -221,6 +221,22 @@ local function UpdateActivity()
     UpdateTicker()
     ScanSpell();Notify()
 end
+-- Seed once from the previously shared scale, then persist independently.
+function M.GetWindowScale()
+    local scale=tonumber(settings.windowScale)
+    if not scale or scale~=scale or scale<0.4 or scale>1.2 then
+        local prayer=PC.Modules.PrayerTracker
+        scale=prayer and prayer.GetWindowScale(false) or 1
+        if loaded then settings.windowScale=scale;Save() end
+    end
+    return scale
+end
+function M.SetWindowScale(raw)
+    local value=tonumber(raw)
+    if not value or value~=value then return false end
+    settings.windowScale=math.floor(math.max(0.4,math.min(1.2,value))*20+0.5)/20
+    Save();Notify();return true
+end
 function M.GetOption(key) return settings[key] end
 function M.AddListener(fn) table.insert(listeners,fn) end
 function M.SetOption(key,value)
@@ -241,10 +257,11 @@ frame:SetScript("OnEvent",function()
         local saved=PriestCompanionCharDB.fearWardAssistant
         if type(saved)=="table" then
             for _,k in ipairs({"enabled","locked","raidOnly","groupOnly","combatOnly"}) do if type(saved[k])=="boolean" then settings[k]=saved[k] end end
+            settings.windowScale=tonumber(saved.windowScale) or 0
             if type(saved.targetName)=="string" and saved.targetName~="" then settings.targetName=saved.targetName end
             M.SetPosition(tonumber(saved.x) or 125,tonumber(saved.y) or -180)
         end
-        loaded=true;Save();UpdateActivity()
+        loaded=true;M.GetWindowScale();Save();UpdateActivity()
     elseif settings.enabled then
         if event=="PLAYER_REGEN_DISABLED" then inCombat=true
         elseif event=="PLAYER_REGEN_ENABLED" then inCombat=false

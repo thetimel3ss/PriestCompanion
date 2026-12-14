@@ -3,7 +3,7 @@
 The roadmap tracks outstanding improvements and ongoing verification. Released functionality belongs in [CHANGELOG.md](CHANGELOG.md), not here.
 
 **Review date:** 2026-12-14
-**Current release:** `0.6.0`
+**Current release:** `0.7.0`
 **Future development:** each new feature gets its own branch from `main`; implement and test there before an explicitly authorized merge into `main`.
 
 **Release decision (2026-10-26):** maintainer confirmed the minimap tests passed and authorized closing v0.5.0 and integration into main. Historical checks for unrelated modules remain separate follow-up work.
@@ -20,6 +20,14 @@ The roadmap tracks outstanding improvements and ongoing verification. Released f
 - **Loot table presentation:** Incindis (52145), Sulfuron Harbinger (12098), Lucifron (12118), and Shazzrah (12264) keep loot data but intentionally hide the full table in Source Details.
 
 ## Current integration validation and assistant design
+
+- **Version 0.7.0 (2026-12-14):** maintainer authorized versioning, commit and push on the current branch. Includes independent window scales, school-absorb corrections and Auto Mana adjustable priority, grouped runes, preview and minimum-group visibility. Local checks passed; outstanding client acceptance is retained. Main merge remains separate.
+
+- **Auto Mana runes/preview/group window filter (v0.7.0):** validate Demonic/Dark Rune IDs/effects, shared cooldown and health-cost tooltips on OctoWoW, grouped priority and potion fallback, Preview no-use/cleanup and Show window only in a group at 1/5/10/20 thresholds. Default rune permission is off. Local core/UI mocks passed.
+
+- **Adjustable Auto Mana priority (v0.7.0):** Up/Down and Reset order for the five consumable groups. Validate row movement, manual/automatic selection, cooldown/missing-mana fallback, permission independence, disabled controls and saved order after /reload. Local core/UI checks passed; Tea variants remain ordered within their shared permission group.
+
+- **Corrections included in v0.7.0:** common Book of Prayer base dimensions now have independent saved scales per window, migrated once from the previous shared scale. Auto Mana has its own slider. Validate FW larger than Resurrection, unchanged Book/Auto Mana, both modes, saved positions and /reload. School absorbs now guard early absorption, restore native fallback on reader failure and stop idle ticking; validate live protection refresh/damage ordering and provider failures.
 
 - **Version 0.6.0 (2026-12-14):** maintainer authorized versioning and pushing the current feature branch. Includes Auto Mana, Shield Tracker enhancements, optional ClassicAPI integrations, Fear Ward Assistant, shared window sizing, README and General overview. This version change does not mark outstanding in-game checks as passed. Main merge remains separate.
 

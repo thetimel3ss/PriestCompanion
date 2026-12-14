@@ -2,6 +2,33 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+### Added — Auto Mana runes, preview and group visibility
+- Added Demonic Rune (12662) / Dark Rune (20520) under one opt-in permission and adjustable priority group. Demonic is tried first within the group; both use the game's cooldown data. Existing saved order remains intact with the new group appended; default/reset order is Tea, Rejuvenation, Runes, Major Mana, Flask; saved customized orders are retained.
+- Rune mana/life estimates prefer the live tooltip; Vanilla reference fallbacks are 900–1501 mana and at most 1001 life. Manual and automatic selection skip runes unless current health exceeds their maximum estimated life cost. The HUD tooltip shows that cost, and player health events refresh eligibility.
+- Added Preview window, using saved size/position and sample data without real item queries or consumption. Preview bypasses the group visibility filter, closes with options and clears on disable.
+- Added Show window only in a group, using Minimum group size and counting the player. Solo play stays hidden even at minimum 1. Hiding stops HUD ticking, preserves consumption rules and does not cancel pending spell continuation.
+- Core/UI mocks passed for grouped rune priority, variant/health/cooldown fallback, live mana-versus-life parsing, both triggers, one-item attempts, minimum-group boundaries, preview no-use/cleanup and previous priority/size behavior. In-game checks remain pending.
+
+### Added — Adjustable Auto Mana consumable priority
+- Added Up/Down controls to order Tea, Major Rejuvenation, Runes, Major Mana and Flask groups, with numbered rows and Reset order. Permissions are independent of ordering. Tea retains Nordanaar-before-Sugar order within its group.
+- Manual and both automatic criteria use the configured order, skipping unavailable, locked, cooling or unsuitable items. Per-item mana rules, group/combat restrictions and Flask gating are retained. Priority changes apply to the next selection and do not consume items or interrupt queued continuation.
+- Order is saved per character. Missing/invalid/duplicate saved entries normalize to a complete valid list; existing characters retain the previous order by default. Disabled modules and first/last rows gate reordering controls.
+- Mocked core/UI checks passed for manual/automatic selection, priority fallback, mana criteria, permissions, reset/reload, invalid saves, row placement and disabled/edge controls. In-game layout and acceptance remain pending.
+
+### Fixed
+- School absorbs no longer seed full remaining capacity if matching absorption arrives before aura confirmation. Such capacity remains unknown; refresh logs cannot reset an unchanged cached aura to full capacity before confirmation.
+- Modern school-aura reader failures retry the older non-buffer signature and then native player buffs. Partial failed modern snapshots are discarded. Pending observations expire even if every reader fails.
+- School-absorb ticking runs only for pending observations or live timed bars. Expiry/removal/death/disable stops it; new aura/application events restart it. An idle enabled module no longer refreshes empty bars five times per second.
+- Floating windows share Book of Prayer base dimensions, but now save scale independently. Existing shared sizes migrate once to each window, preserving initial appearance and position. Resurrection/Book of Prayer keep independent compact/expanded modes. Removed cross-window resize subscriptions and updated size tooltips.
+
+### Added
+- Independent Auto Mana Window size slider (40%–120%, 5% steps), alongside its existing position controls. Its scale setter does not interrupt pending spell continuation.
+
+### Validation
+- Local simulations cover early absorption, modern-reader failure/native fallback, legacy buffer signatures, pending timeout, normal deductions, refresh ordering, ticker expiry/removal/restart, per-window scale migration/rounding/persistence and mouse/visibility/navigation regressions. Full in-game confirmation is pending.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

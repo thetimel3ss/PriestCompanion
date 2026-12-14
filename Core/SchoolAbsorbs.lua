@@ -8,6 +8,7 @@ local frame = CreateFrame("Frame")
 local states, listeners, pending = {}, {}, {}
 local active, combatLog, elapsed = false, false, 0
 local scratch = {}
+local UpdateTicker
 local specs, names = {}, {}
 local function Define(school, name, ranks)
     names[name] = school
@@ -84,11 +85,13 @@ local function Snapshot()
     if type(C_UnitAuras) == "table" and type(C_UnitAuras.GetBuffDataByIndex) == "function" then
         for i=1,64 do
             local ok, aura = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i, nil, scratch)
-            if not ok or (aura ~= nil and type(aura) ~= "table") then return nil end
+            if not ok then ok, aura = pcall(C_UnitAuras.GetBuffDataByIndex, "player", i) end
+            if not ok or (aura ~= nil and type(aura) ~= "table") then break end
             if not aura then return result, other end
             Add(aura.spellId, aura.name, aura.icon, aura.expirationTime, aura.auraInstanceID)
         end
-        return nil
+        -- Discard a partial modern snapshot before trying native player buffs.
+        result, other = {}, false
     end
     if type(GetPlayerBuff) ~= "function" or type(GetPlayerBuffTexture) ~= "function" then return nil end
     for i=0,31 do
@@ -103,13 +106,17 @@ local function Snapshot()
 end
 local otherAbsorb = false
 local function Refresh()
+    local now = GetTime()
+    for id, observation in pairs(pending) do
+        if observation.untilTime < now then pending[id]=nil end
+    end
     local snapshot, other = Snapshot()
     if not snapshot then
         for _, row in pairs(states) do row.remaining=nil; row.reason="Aura data unavailable" end
+        if UpdateTicker then UpdateTicker() end
         Notify(); return
     end
     otherAbsorb = other
-    local now = GetTime()
     for key, row in pairs(snapshot) do
         local old = states[key]
         local fresh = not old or (row.instance and old.instance ~= row.instance)
@@ -120,19 +127,29 @@ local function Refresh()
             row.reason = "Capacity unknown (aura observed without its application)"
         end
         local observed = pending[row.id]
-        if observed and observed >= now then
+        if observed and observed.untilTime >= now and (fresh or observed.confirmed) then
             local spec = specs[row.id]
-            row.maximum, row.remaining = spec.base, spec.base
-            row.reason = "Base estimate; protection potion rolls and modifiers may differ"
+            row.maximum = spec.base
+            if observed.uncertain then
+                row.remaining = nil
+                row.reason = "Absorption before aura confirmation; remaining unknown"
+            else
+                row.remaining = spec.base
+                row.reason = "Base estimate; protection potion rolls and modifiers may differ"
+            end
             pending[row.id] = nil
         end
     end
-    for id, untilTime in pairs(pending) do if untilTime < now then pending[id]=nil end end
+    for id, observation in pairs(pending) do if observation.untilTime < now then pending[id]=nil end end
     states = snapshot
+    if UpdateTicker then UpdateTicker() end
     Notify()
 end
 local function Absorb(amount, school)
     if type(amount) ~= "number" or amount <= 0 then return end
+    for id, observation in pairs(pending) do
+        if SameSchool(school, specs[id].school) then observation.uncertain=true end
+    end
     local count, candidate = 0, nil
     local universal = otherAbsorb or (type(tracker.GetState) == "function" and tracker.GetState().active)
     for _, row in pairs(states) do
@@ -159,12 +176,12 @@ local function HandleCombat()
     if not IsPlayer(d[8]) then return end
     local sub, id = d[2], tonumber(d[12])
     if (sub == "SPELL_AURA_APPLIED" or sub == "SPELL_AURA_REFRESH") and specs[id] then
-        pending[id]=GetTime()+1
+        pending[id]={untilTime=GetTime()+1}
         Refresh()
     elseif sub == "SPELL_AURA_REMOVED" and specs[id] then
-        states[id], pending[id] = nil, nil; Notify()
+        states[id], pending[id] = nil, nil; UpdateTicker(); Notify()
     elseif sub == "SPELL_DISPEL" and specs[tonumber(d[15])] then
-        states[tonumber(d[15])], pending[tonumber(d[15])] = nil, nil; Notify()
+        states[tonumber(d[15])], pending[tonumber(d[15])] = nil, nil; UpdateTicker(); Notify()
     elseif type(sub) == "string" then
         local offset = sub == "SWING_DAMAGE" and 11 or (sub == "ENVIRONMENTAL_DAMAGE" and 12 or 14)
         if string.find(sub, "_DAMAGE$", 1) or sub == "DAMAGE_SHIELD" or sub == "DAMAGE_SPLIT" then
@@ -175,11 +192,35 @@ local function HandleCombat()
         end
     end
 end
+local tickerRunning = false
+UpdateTicker = function()
+    local needed = active and next(pending) ~= nil
+    if not needed and active then
+        for _, row in pairs(states) do
+            if row.expiresAt and row.expiresAt > GetTime() then needed=true;break end
+        end
+    end
+    if needed == tickerRunning then return end
+    tickerRunning=needed; elapsed=0
+    if not needed then frame:SetScript("OnUpdate", nil);return end
+    frame:SetScript("OnUpdate", function()
+        elapsed=elapsed+(arg1 or 0)
+        if elapsed < 0.2 then return end
+        elapsed=0
+        if next(pending) then Refresh()
+        else
+            for key, row in pairs(states) do
+                if row.expiresAt and row.expiresAt <= GetTime() then states[key]=nil end
+            end
+            UpdateTicker();Notify()
+        end
+    end)
+end
 local function UpdateActivity()
     local enabled = tracker.GetOption("enabled") and tracker.GetOption("schoolAbsorbs")
     if enabled == active then return end
     active = enabled
-    frame:UnregisterAllEvents(); frame:SetScript("OnUpdate", nil)
+    frame:UnregisterAllEvents(); frame:SetScript("OnUpdate", nil); tickerRunning=false
     states, pending, elapsed = {}, {}, 0
     if active then
         frame:RegisterEvent("PLAYER_AURAS_CHANGED")
@@ -192,22 +233,19 @@ local function UpdateActivity()
         if PC.Capabilities.classicAPISupported and type(CombatLogGetCurrentEventInfo) == "function" then
             combatLog = pcall(frame.RegisterEvent, frame, "COMBAT_LOG_EVENT_UNFILTERED")
         else combatLog=false end
-        frame:SetScript("OnUpdate", function()
-            elapsed=elapsed+(arg1 or 0)
-            if elapsed < 0.2 then return end
-            elapsed=0
-            if next(pending) then Refresh() else Notify() end
-        end)
         Refresh()
-    else combatLog=false; Notify() end
+    else combatLog=false; UpdateTicker(); Notify() end
 end
 frame:SetScript("OnEvent", function()
     if not active then return end
     if (event == "UNIT_AURA" or event == "UNIT_AURA_DELTA") and arg1 ~= "player" then return end
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then HandleCombat()
-    elseif event == "PLAYER_DEAD" then states, pending = {}, {}; Notify()
+    elseif event == "PLAYER_DEAD" then states, pending = {}, {}; UpdateTicker(); Notify()
     else
         if event == "PLAYER_ENTERING_WORLD" then states,pending={},{} end
+        if event == "PLAYER_AURAS_CHANGED" or event == "UNIT_AURA" or event == "UNIT_AURA_DELTA" then
+            for _, observation in pairs(pending) do observation.confirmed=true end
+        end
         Refresh()
     end
 end)

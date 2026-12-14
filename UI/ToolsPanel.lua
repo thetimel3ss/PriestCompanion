@@ -97,7 +97,7 @@ local shieldScroll, shieldChild = CreateToolScroll("PriestCompanionShieldOptions
 shieldScroll:Hide()
 PC.UI.ShieldTrackerOptionsPanel = shieldScroll
 PC.UI.ToolsShieldContent = shieldChild
-local autoManaScroll, autoManaChild = CreateToolScroll("PriestCompanionAutoManaOptionsScroll", 785)
+local autoManaScroll, autoManaChild = CreateToolScroll("PriestCompanionAutoManaOptionsScroll", 990)
 autoManaScroll:Hide()
 PC.UI.AutoManaOptionsPanel = autoManaScroll
 PC.UI.ToolsAutoManaContent = autoManaChild

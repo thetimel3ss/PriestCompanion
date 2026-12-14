@@ -76,7 +76,7 @@ scaleLabel:SetPoint("TOPLEFT",child,"TOPLEFT",232,-546);scaleLabel:SetWidth(110)
 local syncingScale=false
 local function SyncScale()
     syncingScale=true
-    local scale=PC.UI.GetFloatingWindowScale(false)
+    local scale=M.GetWindowScale()
     scaleSlider:SetValue(scale)
     scaleLabel:SetText(tostring(math.floor(scale*100+0.5)).."%")
     syncingScale=false
@@ -85,18 +85,17 @@ scaleSlider:SetScript("OnValueChanged",function(value)
     if syncingScale or not M.GetOption("enabled") then return end
     local raw=tonumber(value) or scaleSlider:GetValue()
     if not raw then return end
-    PC.Modules.PrayerTracker.SetWindowScale(raw,false)
+    M.SetWindowScale(raw)
     SyncScale()
 end)
 scaleSlider:SetScript("OnEnter",function()
     Tip(scaleSlider,"Window size","Scale the Fear Ward window from 40% to 120% in 5% steps. "..
-        "Uses the shared Compact scale of Book of Prayer, Resurrection and Auto Mana. "..
-        "Changing it updates those compact windows too; the Expanded scale is preserved.")
+        "Changes only the Fear Ward window. Book of Prayer, Resurrection and Auto Mana keep their own sizes.")
 end)
 scaleSlider:SetScript("OnLeave",HideTip)
 Button("Reset window size",14,585,165,function()
-    PC.Modules.PrayerTracker.SetWindowScale(1,false)
-end,"Restore the shared Compact window scale to 100%. Expanded scale and saved positions are preserved.")
+    M.SetWindowScale(1)
+end,"Restore only the Fear Ward window to 100%. Other windows and saved positions are preserved.")
 local button=CreateFrame("Button","PriestCompanionFearWardAssistantButton",UIParent)
 PC.UI.FearWardAssistant=button
 button:SetWidth(windowLayout.compactWidth);button:SetHeight(windowLayout.compactHeight);button:SetFrameStrata("MEDIUM")
@@ -190,7 +189,7 @@ Render=function()
     if M.GetOption("locked") and moving then StopMoving() end
     if not M.ShouldShow() then button:Hide();ClearCooldown();return end
     if not moving then
-        local scale=PC.UI.GetFloatingWindowScale(false)
+        local scale=M.GetWindowScale()
         button:SetWidth(windowLayout.compactWidth*scale);button:SetHeight(windowLayout.compactHeight*scale)
         visual:SetScale(scale)
         button:ClearAllPoints();button:SetPoint("CENTER",UIParent,"CENTER",M.GetOption("x"),M.GetOption("y"))
@@ -229,8 +228,5 @@ scroll.Refresh=function()
 end
 scroll:SetScript("OnShow",scroll.Refresh)
 M.AddListener(function() Render();if scroll:IsShown() then scroll.Refresh() end end)
-PC.Modules.PrayerTracker.AddListener(function()
-    if M.GetOption("enabled") then Render() end
-    if scroll:IsShown() then SyncScale() end
-end)
+
 Render()

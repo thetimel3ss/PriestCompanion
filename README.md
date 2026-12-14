@@ -60,22 +60,28 @@ All checked filters must be satisfied together, and the module must remain enabl
 
 ### Floating window size
 
-Book of Prayer defines the shared window dimensions: **118 × 112** in compact mode and **212 × 130** in expanded mode where supported. Its saved per-character scale is shared with the other utility windows.
+Book of Prayer defines the shared window dimensions: **118 × 112** in compact mode and **212 × 130** in expanded mode where supported. Each window has its own saved per-character scale.
 
-Auto Mana and Fear Ward follow the compact scale; Resurrection uses the scale of its selected mode. Window size controls adjust **40%–120%** in **5% steps**. Changing the shared compact size also changes the other compact windows. Expanded scale remains separate, and saved positions are retained.
+Window size controls adjust **40%–120%** in **5% steps**. Resizing Fear Ward, Auto Mana, Resurrection or Book of Prayer affects only that window. Resurrection and Book of Prayer also retain separate compact and expanded scales. The previously shared size is copied once when migrating to independent sizing; subsequent adjustments remain separate. Saved positions are retained.
 
 Absorption bars keep their horizontal bar layout.
 
 ### Auto Mana
 
-Use the floating consumable window for manual activation. Enable automatic use separately if desired: it checks an eligible spell request, rather than consuming merely because mana falls while idle.
+Use the floating consumable window for manual activation. **Preview window** shows a sample at your saved size and position without consuming items; leaving the options ends preview. **Show window only in a group** uses Minimum group size, counting yourself, and hides the window while solo even if that minimum is 1. With the filter off, normal consumption restrictions still apply.
+
+Enable automatic use separately if desired: it checks an eligible spell request, rather than consuming merely because mana falls while idle.
 
 Choose an automatic trigger:
 
 - **Missing mana:** select a permitted item when the mana deficit meets that item's restoration requirement.
 - **Insufficient spell mana:** select a permitted item when there is not enough mana to cast the requested spell, even if some restoration could be wasted.
 
+Use **Up / Down** beside each consumable group under Tools → Mana to set its priority. **Reset order** restores Tea → Rejuvenation → Runes → Major Mana → Flask without changing permissions. The order is saved per character and applies to manual and automatic selection. The Tea group tries Nordanaar Herbal Tea before Tea with Sugar. **Demonic Rune / Dark Rune** is a separate group sharing one permission and priority position; Demonic Rune is preferred within the group. Newly added groups do not reorder your existing saved groups.
+
 The first eligible ready item in the configured priority is selected. Permissions, cooldowns, combat restrictions and minimum group size still apply. Manual clicks ignore the automatic trigger but respect the module's other restrictions. The window shows the next manual item, estimated mana gain and cooldown state.
+
+Runes exchange life for mana. Their option starts disabled. Selection requires your current health to exceed the maximum life cost read from the item tooltip, or a conservative 1001-life fallback when that cost is unavailable. The HUD tooltip displays this cost. Both runes obey the game's shared cooldown. Reference values come from [Demonic Rune](https://classicdb.ch/?item=12662) and [Dark Rune](https://classicdb.ch/?item=20520); live tooltip values take precedence for server differences.
 
 Optional **Nampower spell continuation** is experimental: it waits for sufficient mana and queues the original request when possible. Three seconds is the maximum mana wait, not a fixed delay. Without continuation, consuming an item can require pressing the spell again.
 
@@ -107,6 +113,6 @@ Availability and accuracy vary by module and client. Check **Mods** and the modu
 
 ## Development status and feedback
 
-The current version is **0.6.0**. See [CHANGELOG.md](CHANGELOG.md) for version history and [ROADMAP.md](ROADMAP.md) for outstanding validation. Local syntax and simulated API checks do not replace testing in the game.
+The current version is **0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for version history and [ROADMAP.md](ROADMAP.md) for outstanding validation. Local syntax and simulated API checks do not replace testing in the game.
 
 For bug reports, include your addon version/branch, client language, enabled extensions and versions, affected module, steps to reproduce, and any Lua error or chat message. For window/input issues, include the mouse button/modifiers and whether the window was locked.

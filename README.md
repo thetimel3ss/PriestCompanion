@@ -1,6 +1,6 @@
 # Priest Companion
 
-Priest utilities, healing trackers and wand progression for World of Warcraft 1.12.1, developed for OctoWoW.
+Priest utilities, healing trackers and wand progression for World of Warcraft 1.12.
 
 Browse wand acquisition paths, configure announcements and use focused floating windows for healing support. Optional client extensions improve individual modules; supported fallbacks remain available without them.
 

@@ -1029,6 +1029,8 @@ local function LoadSettings()
         end
     end
 
+    -- The HUD may already have applied the default dimensions before login.
+    geometryRevision = geometryRevision + 1
     RefreshTrackingEvents()
     Notify()
 end

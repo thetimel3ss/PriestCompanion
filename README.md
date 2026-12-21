@@ -1,8 +1,8 @@
 # Priest Companion
 
-Priest utilities, healing trackers and wand progression for World of Warcraft 1.12.
+Priest utilities, healing trackers and announcements for World of Warcraft 1.12.
 
-Browse wand acquisition paths, configure announcements and use focused floating windows for healing support. Optional client extensions improve individual modules; supported fallbacks remain available without them.
+Configure announcements and use floating windows for healing support. Optional client extensions improve individual modules; supported fallbacks remain available without them.
 
 ## Installation
 
@@ -25,7 +25,6 @@ Modules have separate Enable settings. Read each module's tooltips for its behav
 
 | Section | What you can do |
 | --- | --- |
-| **Guides** | Browse wand progression and inspect acquisition sources, including quests, vendors and instances. Available map/source details depend on the reference data. |
 | **Announcer** | Configure Fear Ward and Resurrection announcements, Low Mana/OOM warnings, and Aggro, Near Death and Death alerts. Channels and messages are configurable per module. |
 | **Tools → Resurrection** | Find eligible dead group members and request a resurrection with an explicit click. Incoming-resurrection integrations help avoid duplicate casts when supported. |
 | **Tools → Prayer** | Track Book of Prayer healing-spell families and mana-refund information on eligible characters. Supports compact/expanded views and optional auto-hide. |

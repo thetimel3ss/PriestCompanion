@@ -12,7 +12,6 @@ PC.Data = PC.Data or {}
 PC.Modules = PC.Modules or {}
 PC.Integrations = PC.Integrations or {}
 
-PC.API = PC.API or {}
 PC.Capabilities = PC.Capabilities or {}
 PC.Environment = PC.Environment or {}
 

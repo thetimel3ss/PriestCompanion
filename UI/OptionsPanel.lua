@@ -35,9 +35,7 @@ panel:SetPoint(
     25
 )
 
--- The parent is transparent: the tabbed inner frame owns the
--- single border, just like Puppeteer's Options panel.
-panel:Hide()
+-- The tabbed inner frame owns the border. This panel follows the main window.
 
 PC.UI.OptionsPanel = panel
 panel.ActiveSection = "general"
@@ -174,7 +172,7 @@ local function CreateLabel(parent, text, x, y, width, font)
 end
 
 CreateLabel(general, "Priest Companion", 16, -14, 390, "GameFontNormal")
-CreateLabel(general, "Priest tools, healing trackers and wand progression for Vanilla WoW.",
+CreateLabel(general, "Priest tools, healing trackers and announcements for Vanilla WoW.",
     18, -41, 390)
 local versionLabel = CreateLabel(general, "Addon Version", 18, -68, 390)
 local flavorLabel = CreateLabel(general, "Client Flavor", 18, -88, 390)
@@ -197,8 +195,8 @@ local function CreateShortcut(id, title, summary, details, x, y)
     CreateLabel(shortcut, title, 9, -6, 172, "GameFontNormalSmall")
     CreateLabel(shortcut, summary, 9, -22, 172)
     shortcut:SetScript("OnClick", function()
-        if id == "guides" then PC.UI.SelectTab("wands")
-        else PC.UI.SelectTab("options", nil, id) end
+        if GameTooltip then GameTooltip:Hide() end
+        panel.SelectSection(id)
     end)
     shortcut:SetScript("OnEnter", function()
         shortcut:SetBackdropBorderColor(0.9, 0.75, 0.3, 1)
@@ -215,14 +213,12 @@ local function CreateShortcut(id, title, summary, details, x, y)
     end)
     return shortcut
 end
-CreateShortcut("guides", "Guides", "Wand progression and sources.",
-    "Browse wands, compare progression and inspect acquisition details, quests, vendors and instance sources.", 16, 174)
 CreateShortcut("announcer", "Announcer", "Spell, mana and survival alerts.",
-    "Configure independent Fear Ward, Resurrection, Mana and Aggro / Near Death / Death announcements and their channels.", 216, 174)
+    "Configure independent Fear Ward, Resurrection, Mana and Aggro / Near Death / Death announcements and their channels.", 16, 174)
 CreateShortcut("tools", "Tools", "Assistants, trackers and mana items.",
-    "Configure Resurrection Assistant, Book of Prayer, Shield Tracker, Auto Mana and Fear Ward Assistant.", 16, 230)
+    "Configure Resurrection Assistant, Book of Prayer, Shield Tracker, Auto Mana and Fear Ward Assistant.", 216, 174)
 CreateShortcut("mods", "Mods", "Extensions and compatibility.",
-    "Inspect optional client extensions and the capabilities available to this client. Modules keep their existing fallback behavior where supported.", 216, 230)
+    "Inspect optional client extensions and the capabilities available to this client. Modules keep their existing fallback behavior where supported.", 16, 230)
 
 -- Account-wide launcher visibility; independent from module Enable settings.
 local minimapBox = CreateFrame("CheckButton", "PriestCompanionMinimapVisible",

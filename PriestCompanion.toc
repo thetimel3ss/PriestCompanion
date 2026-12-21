@@ -1,27 +1,16 @@
 ## Interface: 11200
 ## Title: Priest Companion
-## Notes: Priest utilities, healing trackers, announcements, and wand progression for Vanilla WoW
+## Notes: Priest utilities, healing trackers and announcements for Vanilla WoW
 ## Author: Timeless
 ## Version: 0.7.0
 ## SavedVariables: PriestCompanionDB
 ## SavedVariablesPerCharacter: PriestCompanionCharDB
 
 Core\Bootstrap.lua
-Core\API.lua
 Core\Capabilities.lua
-Core\QuestHistory.lua
-Core\Map.lua
 
 PriestCompanion.lua
 
-Data\Items.lua
-Data\Instances.lua
-Data\NPCs.lua
-Data\Sources.lua
-Data\BossLoot.lua
-Data\Wands.lua
-Data\Quests.lua
-Data\QuestChains.lua
 Data\HealingSpells.lua
 
 Core\PrayerTracker.lua
@@ -37,9 +26,6 @@ Core\AutoMana.lua
 UI\OptionState.lua
 UI\FloatingWindow.lua
 UI\MainFrame.lua
-UI\SourceTooltip.lua
-UI\SourceDetails.lua
-UI\WandPanel.lua
 UI\OptionsPanel.lua
 UI\EnvironmentPanel.lua
 UI\AnnouncerPanel.lua

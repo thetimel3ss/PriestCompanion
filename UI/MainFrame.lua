@@ -152,167 +152,32 @@ table.insert(
     "PriestCompanionMainFrame"
 )
 
-
 --------------------------------------------------
--- Native Main Tabs
---------------------------------------------------
-
--- CharacterFrameTabButtonTemplate matches the main tabs used by
--- Puppeteer and the Blizzard character frame on Vanilla 1.12.
--- Initial window state after login; later tab choices persist until reload.
-PC.UI.ActiveTab = "options"
-
-local tabButtons = {}
-
-local function CreateMainTab(id, label, index, previous)
-    local tab = CreateFrame(
-        "Button",
-        "PriestCompanionMainFrameTab" .. tostring(index),
-        frame,
-        "CharacterFrameTabButtonTemplate"
-    )
-
-    tab:SetText(label)
-    tab:RegisterForClicks("LeftButtonUp")
-
-    -- Let FrameXML calculate the proper border and text width.
-    PanelTemplates_TabResize(0, tab)
-
-    tab:ClearAllPoints()
-
-    if previous then
-        tab:SetPoint(
-            "LEFT",
-            previous,
-            "RIGHT",
-            0,
-            0
-        )
-    else
-        -- Same bottom-tab anchor used by Puppeteer's TabFrame.
-        tab:SetPoint(
-            "TOPLEFT",
-            frame,
-            "BOTTOMLEFT",
-            0,
-            6
-        )
-    end
-
-    tab:SetScript(
-        "OnClick",
-        function()
-            PC.UI.SelectTab(id)
-            PlaySound("igMainMenuOptionCheckBoxOn")
-        end
-    )
-
-    tabButtons[id] = tab
-    return tab
-end
-
--- Guides is the future home for Wands, BiS, consumables and enchants.
--- Keep the existing "wands" ID so links and navigation stay compatible.
-local wandsTab = CreateMainTab("wands", "Guides", 1)
-CreateMainTab("options", "Options", 2, wandsTab)
-
--- The Blizzard tab controller manages active/pressed visuals,
--- including left/middle/right textures and disabled states.
-PanelTemplates_SetNumTabs(frame, 2)
-
---------------------------------------------------
--- Top-Level Navigation
+-- Options
 --------------------------------------------------
 
-function PC.UI.SelectTab(id, resetScroll, section)
-    if id ~= "options" then
-        id = "wands"
-    end
-
-    PC.UI.ActiveTab = id
-
-    -- Source Details is a sub-view of Wands; never leave it
-    -- covering Options when navigating between main tabs.
-    if PC.UI.SourceDetails
-    and type(PC.UI.SourceDetails.Hide) == "function" then
-        PC.UI.SourceDetails.Hide()
-    end
-
-    if PC.UI.SourceTooltip
-    and type(PC.UI.SourceTooltip.Hide) == "function" then
-        PC.UI.SourceTooltip.Hide()
-    end
-
-    if GameTooltip then
-        GameTooltip:Hide()
-    end
-
-    local wandPanel = PC.UI.WandPanel
-    local optionsPanel = PC.UI.OptionsPanel
-
-    if id == "options" then
-        if wandPanel then
-            wandPanel:Hide()
-        end
-
-        if optionsPanel then
-            optionsPanel:Show()
-
-            if section
-            and type(optionsPanel.SelectSection) == "function" then
-                optionsPanel.SelectSection(section)
-            elseif type(optionsPanel.Refresh) == "function" then
-                optionsPanel.Refresh()
-            end
-        end
-    else
-        if optionsPanel then
-            optionsPanel:Hide()
-        end
-
-        if wandPanel then
-            wandPanel:Show()
-
-            if type(wandPanel.Refresh) == "function" then
-                wandPanel.Refresh(resetScroll)
-            end
-        end
-    end
-
-    -- Do not merely Enable/Disable; FrameXML updates the pressed
-    -- textures and border join for both main tabs.
-    if id == "options" then
-        PanelTemplates_SetTab(frame, 2)
-    else
-        PanelTemplates_SetTab(frame, 1)
-    end
-end
-
-function PC.UI.OpenTab(id, section)
-    if id ~= "options" then
-        id = "wands"
-    end
-
-    if id == "options"
-    and section
-    and PC.UI.OptionsPanel then
-        PC.UI.OptionsPanel.ActiveSection = section
-    end
-
-    if frame:IsShown() then
-        PC.UI.SelectTab(id, nil, section)
-    else
-        PC.UI.ActiveTab = id
-        frame:Show()
-    end
-end
-
-frame:SetScript(
-    "OnShow",
-    function()
-        PC.UI.SelectTab(
-            PC.UI.ActiveTab,
-            true
-        )
-    end
+local optionsTab = CreateFrame(
+    "Button",
+    "PriestCompanionMainFrameTab1",
+    frame,
+    "CharacterFrameTabButtonTemplate"
 )
+optionsTab:SetText("Options")
+PanelTemplates_TabResize(0, optionsTab)
+optionsTab:ClearAllPoints()
+optionsTab:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", 0, 6)
+
+PanelTemplates_SetNumTabs(frame, 1)
+PanelTemplates_SetTab(frame, 1)
+
+function PC.UI.OpenOptions(section)
+    local panel = PC.UI.OptionsPanel
+    if section and panel then
+        if frame:IsShown() then
+            panel.SelectSection(section)
+        else
+            panel.ActiveSection = section
+        end
+    end
+    frame:Show()
+end

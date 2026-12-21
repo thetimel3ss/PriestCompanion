@@ -56,8 +56,8 @@ end
 
 function PC.ShowOptions()
     if PC.UI
-    and type(PC.UI.OpenTab) == "function" then
-        PC.UI.OpenTab("options", "general")
+    and type(PC.UI.OpenOptions) == "function" then
+        PC.UI.OpenOptions("general")
         return
     end
 

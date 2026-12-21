@@ -115,7 +115,7 @@ local function MenuPanel(parent, width, height, level)
     panel:SetBackdropBorderColor(0.6, 0.6, 0.65, 1)
     return panel
 end
-local root = MenuPanel(menu, 190, 166, 101)
+local root = MenuPanel(menu, 190, 141, 101)
 local sub = MenuPanel(root, 240, 112, 103)
 sub:Hide()
 local title = root:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -124,15 +124,11 @@ title:SetText("Priest Companion")
 
 local function OpenPage(section, page)
     CloseMenu()
-    if section == "guides" then
-        PC.UI.OpenTab("wands")
-        return
-    end
     local panel
     if section == "tools" then panel = PC.UI.ToolsPanel
     elseif section == "announcer" then panel = PC.UI.AnnouncerPanel end
     if page and panel then panel.ActiveSubTab = page end
-    PC.UI.OpenTab("options", section)
+    PC.UI.OpenOptions(section)
 end
 local function RefreshOptions()
     local panel = PC.UI.OptionsPanel
@@ -272,7 +268,7 @@ for i = 1, 4 do
     subRows[i] = row
 end
 local rows = {
-    { "Guides", "guides" }, { "Announcer", "announcer", true },
+    { "Announcer", "announcer", true },
     { "Tools", "tools", true }, { "General", "general" }, { "Close", "close" }
 }
 for i = 1, table.getn(rows) do

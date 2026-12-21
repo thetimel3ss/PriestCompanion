@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Removed
+- Removed the Guides tab, shortcuts and supporting data from `main`. The complete previous implementation is available on the protected `old` branch.
+
 ## [0.7.0] - 2026-12-14
 
 ### Added — Auto Mana runes, preview and group visibility

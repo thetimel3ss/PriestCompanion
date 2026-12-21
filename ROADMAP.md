@@ -10,6 +10,8 @@ The roadmap tracks outstanding improvements and ongoing verification. Released f
 
 ## Current scope and confirmed decisions
 
+- **Options-only interface (2026-12-21):** Active development covers the Options tabs and priest utilities. The [old branch](https://github.com/thetimel3ss/PriestCompanion/tree/old) preserves Guides, Wand Progression, source details and maps. References to these features below describe the archived implementation.
+
 - **Maintainer closure (2026-10-26):** Mana Announcer and Resurrection Assistant are complete for the requested scope. Their former optional acceptance/compatibility checklists are retired, not asserted to have been individually executed. Reopen only for a reported bug or an explicitly requested enhancement.
 - **Reference-data scope closed (2026-10-26):** Wand Progression / Source Details, filters, reputation and maps satisfy the current requested scope. Further acquisition-type/recipe presentation, structured reputation, content filters, map/NPC completion, map icons and related pfQuest enrichment are dropped from the active plan. Existing limitations below are reference information, not an outstanding work queue. Do not resume these areas without a new maintainer request.
 

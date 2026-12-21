@@ -11,7 +11,7 @@ PC.version =
     GetAddOnMetadata(
         PC.name,
         "Version"
-    ) or "0.7.0"
+    ) or "0.8.0"
 
 --------------------------------------------------
 -- SavedVariables

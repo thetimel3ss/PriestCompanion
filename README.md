@@ -112,6 +112,6 @@ Availability and accuracy vary by module and client. Check **Mods** and the modu
 
 ## Development status and feedback
 
-The current version is **0.7.0**. See [CHANGELOG.md](CHANGELOG.md) for version history and [ROADMAP.md](ROADMAP.md) for outstanding validation. Local syntax and simulated API checks do not replace testing in the game.
+The current version is **0.8.0**. See [CHANGELOG.md](CHANGELOG.md) for version history and [ROADMAP.md](ROADMAP.md) for outstanding validation. Local syntax and simulated API checks do not replace testing in the game.
 
 For bug reports, include your addon version/branch, client language, enabled extensions and versions, affected module, steps to reproduce, and any Lua error or chat message. For window/input issues, include the mouse button/modifiers and whether the window was locked.

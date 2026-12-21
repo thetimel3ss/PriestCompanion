@@ -2,7 +2,7 @@
 ## Title: Priest Companion
 ## Notes: Priest utilities, healing trackers and announcements for Vanilla WoW
 ## Author: Timeless
-## Version: 0.7.0
+## Version: 0.8.0
 ## SavedVariables: PriestCompanionDB
 ## SavedVariablesPerCharacter: PriestCompanionCharDB
 

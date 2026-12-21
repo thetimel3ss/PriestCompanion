@@ -3,7 +3,7 @@
 The roadmap tracks outstanding improvements and ongoing verification. Released functionality belongs in [CHANGELOG.md](CHANGELOG.md), not here.
 
 **Review date:** 2026-12-14
-**Current release:** `0.7.0`
+**Current version:** `0.8.0`
 **Future development:** each new feature gets its own branch from `main`; implement and test there before an explicitly authorized merge into `main`.
 
 **Release decision (2026-10-26):** maintainer confirmed the minimap tests passed and authorized closing v0.5.0 and integration into main. Historical checks for unrelated modules remain separate follow-up work.

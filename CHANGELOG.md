@@ -2,8 +2,13 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-21
+
 ### Removed
 - Removed the Guides tab, shortcuts and supporting data from `main`. The complete previous implementation is available on the protected `old` branch.
+
+### Fixed
+- Restored the saved Book of Prayer Tracker size on login for both compact and expanded modes.
 
 ## [0.7.0] - 2026-12-14
 
